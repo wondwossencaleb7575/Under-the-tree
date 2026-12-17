@@ -1,0 +1,25 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
+<div class="narrow">
+  <header class="page-head center">
+    <h1 class="h1">Moderator sign-in</h1>
+    <p class="lede-sm">For the Under the Tree moderation team only.</p>
+  </header>
+  <form class="form card" method="post" action="/admin/login" novalidate data-once>
+    <input type="hidden" name="form_token" value="<%= formToken %>">
+    <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+    <div class="field">
+      <label class="label" for="username">Username</label>
+      <input class="input" id="username" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
+    </div>
+    <div class="field">
+      <label class="label" for="password">Password</label>
+      <input class="input" id="password" name="password" type="password" required autocomplete="current-password" maxlength="200">
+    </div>
+    <div class="field">
+      <label class="label" for="code">6-digit code from your authenticator app</label>
+      <input class="input mono" id="code" name="code" type="text" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+    </div>
+    <button class="btn btn-gold btn-block" type="submit" data-busy-label="Signing in…">Sign in</button>
+  </form>
+</div>
+<%- include('partials/foot') %>

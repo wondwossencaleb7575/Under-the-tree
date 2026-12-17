@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: cleanText: trims, NFC-normalises, strips bidi overrides and control characters
+ok 1 - cleanText: trims, NFC-normalises, strips bidi overrides and control characters
+  ---
+  duration_ms: 2.708684
+  type: 'test'
+  ...
+# Subtest: cleanText: counts characters (code points), keeps emoji joiners
+ok 2 - cleanText: counts characters (code points), keeps emoji joiners
+  ---
+  duration_ms: 0.371312
+  type: 'test'
+  ...
+# Subtest: cleanText: rejects non-strings and lone surrogates
+ok 3 - cleanText: rejects non-strings and lone surrogates
+  ---
+  duration_ms: 0.207252
+  type: 'test'
+  ...
+# Subtest: tree: valid input passes, defaults fill optional decorations
+ok 4 - tree: valid input passes, defaults fill optional decorations
+  ---
+  duration_ms: 0.281672
+  type: 'test'
+  ...
+# Subtest: tree: name required and limited to 40 characters
+ok 5 - tree: name required and limited to 40 characters
+  ---
+  duration_ms: 0.247309
+  type: 'test'
+  ...
+# Subtest: tree: unknown enum values and timezones are refused
+ok 6 - tree: unknown enum values and timezones are refused
+  ---
+  duration_ms: 0.153149
+  type: 'test'
+  ...
+# Subtest: tree: mass assignment is impossible (only known fields are copied)
+ok 7 - tree: mass assignment is impossible (only known fields are copied)
+  ---
+  duration_ms: 0.181358
+  type: 'test'
+  ...
+# Subtest: gift: anonymous discards any name that was sent
+ok 8 - gift: anonymous discards any name that was sent
+  ---
+  duration_ms: 0.263172
+  type: 'test'
+  ...
+# Subtest: gift: anonymity cannot be forced by extra fields
+ok 9 - gift: anonymity cannot be forced by extra fields
+  ---
+  duration_ms: 0.265227
+  type: 'test'
+  ...
+# Subtest: gift: signed requires a name
+ok 10 - gift: signed requires a name
+  ---
+  duration_ms: 0.310524
+  type: 'test'
+  ...
+# Subtest: gift: message 1..1000 characters
+ok 11 - gift: message 1..1000 characters
+  ---
+  duration_ms: 0.283559
+  type: 'test'
+  ...
+# Subtest: gift: HTML is kept as plain text (escaped on output, never interpreted)
+ok 12 - gift: HTML is kept as plain text (escaped on output, never interpreted)
+  ---
+  duration_ms: 0.083346
+  type: 'test'
+  ...
+# Subtest: gift: enums and idempotency key are strict
+ok 13 - gift: enums and idempotency key are strict
+  ---
+  duration_ms: 0.083718
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62.858021

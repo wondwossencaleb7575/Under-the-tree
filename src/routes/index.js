@@ -1,9 +1,12 @@
 import { Router } from 'express';
+import { adminRoutes } from './admin.js';
 import { createRoutes as createTreeRoutes } from './create.js';
+import { cronRoutes } from './cron.js';
 import { giftRoutes } from './gifts.js';
 import { ownerRoutes } from './owner.js';
 import { pageRoutes } from './pages.js';
 import { publicTreeRoutes } from './public-tree.js';
+import { reportRoutes } from './reports.js';
 
 /** @param {{ config: any, store: import('../db/store.js').Store }} deps */
 export function createRoutes(deps) {
@@ -13,5 +16,8 @@ export function createRoutes(deps) {
   r.use(publicTreeRoutes(deps));
   r.use(giftRoutes(deps));
   r.use(ownerRoutes(deps));
+  r.use(reportRoutes(deps));
+  r.use(adminRoutes(deps));
+  r.use(cronRoutes(deps));
   return r;
 }

@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: reports: visitors see the link, the owner does not; the form is private and unindexed
+ok 1 - reports: visitors see the link, the owner does not; the form is private and unindexed
+  ---
+  duration_ms: 238.822925
+  type: 'test'
+  ...
+# Subtest: reports: stored with a keyed network code; repeats and honeypots get the same answer and change nothing
+ok 2 - reports: stored with a keyed network code; repeats and honeypots get the same answer and change nothing
+  ---
+  duration_ms: 32.621056
+  type: 'test'
+  ...
+# Subtest: reports: validation, forged forms, limits, and missing or suspended trees
+ok 3 - reports: validation, forged forms, limits, and missing or suspended trees
+  ---
+  duration_ms: 123.328371
+  type: 'test'
+  ...
+# Subtest: cron purge: absent without a secret; with one, only the exact bearer token runs it
+ok 4 - cron purge: absent without a secret; with one, only the exact bearer token runs it
+  ---
+  duration_ms: 39.347094
+  type: 'test'
+  ...
+# Subtest: bot signals: three from one network make it solve challenges for the hour; other networks are unaffected
+ok 5 - bot signals: three from one network make it solve challenges for the hour; other networks are unaffected
+  ---
+  duration_ms: 138.665833
+  type: 'test'
+  ...
+# Subtest: a solved challenge works once: the same token and nonce cannot be replayed
+ok 6 - a solved challenge works once: the same token and nonce cannot be replayed
+  ---
+  duration_ms: 29.203535
+  type: 'test'
+  ...
+# Subtest: the gift and create forms carry the puzzle settings and the solver scripts
+ok 7 - the gift and create forms carry the puzzle settings and the solver scripts
+  ---
+  duration_ms: 21.32648
+  type: 'test'
+  ...
+# Subtest: P3-11: two migration runs at once apply each migration exactly once
+ok 8 - P3-11: two migration runs at once apply each migration exactly once
+  ---
+  duration_ms: 118.308081
+  type: 'test'
+  ...
+# Subtest: P3-12: check-prod-db passes on a correctly migrated database and catches the test clock
+ok 9 - P3-12: check-prod-db passes on a correctly migrated database and catches the test clock
+  ---
+  duration_ms: 150.61168
+  type: 'test'
+  ...
+# Subtest: P3-12: check-prod-db fails on weakened grants, disabled RLS, public functions and missing TLS
+ok 10 - P3-12: check-prod-db fails on weakened grants, disabled RLS, public functions and missing TLS
+  ---
+  duration_ms: 139.611062
+  type: 'test'
+  ...
+# Subtest: moderator CLI: create (no built-in credentials), sign in with the new authenticator, list, disable
+ok 11 - moderator CLI: create (no built-in credentials), sign in with the new authenticator, list, disable
+  ---
+  duration_ms: 1613.294342
+  type: 'test'
+  ...
+# Subtest: moderator CLI refuses database URLs that carry TLS settings
+ok 12 - moderator CLI refuses database URLs that carry TLS settings
+  ---
+  duration_ms: 69.742789
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2897.085904

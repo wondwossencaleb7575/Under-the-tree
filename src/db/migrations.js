@@ -24,6 +24,21 @@ export async function loadMigrations(dir = MIGRATIONS_DIR) {
  * @param {{ dryRun?: boolean, log?: (msg: string) => void }} [opts]
  */
 export async function runMigrations(client, opts = {}) {
+  // One run at a time (finding P3-11): a second runner waits here, then finds
+  // nothing pending. Session-level lock, released in finally.
+  await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK]);
+  try {
+    return await runLocked(client, opts);
+  } finally {
+    await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK]).catch(() => {});
+  }
+}
+
+/** Arbitrary constant identifying the migration lock. */
+const MIGRATION_LOCK = 7_272_025;
+
+/** @param {import('pg').Client} client @param {{ dryRun?: boolean, log?: (msg: string) => void }} opts */
+async function runLocked(client, opts) {
   const log = opts.log ?? (() => {});
   await client.query(`
     CREATE SCHEMA IF NOT EXISTS utt_migrations;

@@ -1,0 +1,31 @@
+<%- include('partials/head', { bodyClass: 'page-simple' }) %>
+<div class="narrow">
+  <header class="page-head center">
+    <h1 class="h1">Report this tree</h1>
+    <p class="lede-sm">Tell us if <strong><%= tree.display_name %>'s</strong> tree breaks our <a class="link" href="/safety">safety rules</a>. Our moderators review every report.</p>
+  </header>
+  <form class="form card" method="post" action="/tree/<%= tree.slug %>/report" novalidate data-once>
+    <input type="hidden" name="form_token" value="<%= formToken %>">
+    <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <% if (Object.keys(errors).length) { %><p class="alert alert-error" role="alert">Please check the highlighted fields.</p><% } %>
+    <fieldset class="field"<% if (errors.reason) { %> aria-describedby="err-reason"<% } %>>
+      <legend class="label">What's the problem?</legend>
+      <% reasons.forEach((r) => { %>
+      <label class="check"><input type="radio" name="reason" value="<%= r.value %>"<%= values.reason === r.value ? ' checked' : '' %> required><span><%= r.label %></span></label>
+      <% }) %>
+      <% if (errors.reason) { %><p class="field-error" id="err-reason"><%= errors.reason %></p><% } %>
+    </fieldset>
+    <div class="field">
+      <label class="label" for="note">Anything else we should know? <span class="muted">(optional)</span></label>
+      <textarea class="input" id="note" name="note" rows="4" maxlength="<%= noteMax %>" data-counter="<%= noteMax %>"<% if (errors.note) { %> aria-invalid="true" aria-describedby="err-note"<% } %>><%= values.note %></textarea>
+      <% if (errors.note) { %><p class="field-error" id="err-note"><%= errors.note %></p><% } else { %><p class="hint">Please don't include personal details about yourself or anyone else.</p><% } %>
+    </div>
+    <p class="small muted">We don't ask who you are. We keep a scrambled code made from your network address for 30 days, only to stop the same report being sent over and over.</p>
+    <div class="cta-row">
+      <button class="btn btn-gold" type="submit" data-busy-label="Sending…">Send report</button>
+      <a class="btn btn-ghost" href="/tree/<%= tree.slug %>">Back to the tree</a>
+    </div>
+  </form>
+  <p class="center muted small">If someone is in immediate danger, contact your local emergency services.</p>
+</div>
+<%- include('partials/foot') %>

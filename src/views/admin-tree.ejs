@@ -1,0 +1,55 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
+<div class="narrow admin">
+  <%- include('partials/admin-nav', { an: { admin, formToken } }) %>
+  <h1 class="h1"><%= tree.display_name %>'s tree</h1>
+  <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
+  <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+  <dl class="card admin-facts">
+    <dt>Code</dt><dd class="mono"><%= tree.slug %></dd>
+    <dt>Status</dt><dd><%= tree.status %><%= tree.gifts_paused ? ' (new gifts paused by owner)' : '' %></dd>
+    <dt>Greeting</dt><dd><%= tree.greeting || '(none)' %></dd>
+    <dt>Sealed gifts</dt><dd><%= tree.gift_count %></dd>
+    <dt>Created</dt><dd><%= tree.created_at.toISOString().slice(0, 16).replace('T', ' ') %> UTC</dd>
+    <dt>Opens</dt><dd><%= tree.reveal_at.toISOString().slice(0, 16).replace('T', ' ') %> UTC</dd>
+  </dl>
+  <section class="card">
+    <h2 class="h3">Open reports (<%= tree.open_reports.length %>)</h2>
+    <% if (!tree.open_reports.length) { %><p class="muted">None.</p><% } %>
+    <ul class="activity">
+      <% tree.open_reports.forEach((rp) => { %><li><span><strong><%= rp.reason %></strong><% if (rp.note) { %>: <%= rp.note %><% } %></span> <span class="muted small"><%= String(rp.at).slice(0, 16).replace('T', ' ') %> UTC</span></li><% }) %>
+    </ul>
+  </section>
+  <section class="card">
+    <h2 class="h3">Actions</h2>
+    <p class="small muted">Every action is recorded in the audit log with your username.</p>
+    <div class="cta-row">
+      <% if (tree.status === 'active') { %>
+      <form method="post" action="/admin/trees/<%= tree.slug %>/suspend" data-once data-confirm="Suspend this tree? Visitors will see 'tree not found'.">
+        <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-danger" type="submit">Suspend tree</button>
+      </form>
+      <% } else { %>
+      <form method="post" action="/admin/trees/<%= tree.slug %>/unsuspend" data-once>
+        <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-gold" type="submit">Restore tree</button>
+      </form>
+      <% } %>
+      <% if (tree.open_reports.length) { %>
+      <form method="post" action="/admin/trees/<%= tree.slug %>/dismiss" data-once>
+        <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-ghost" type="submit">Dismiss reports</button>
+      </form>
+      <% } %>
+    </div>
+  </section>
+  <section class="card card-danger">
+    <h2 class="h3">Delete tree</h2>
+    <p>Deletes the tree and every gift under it, for good.</p>
+    <form class="form" method="post" action="/admin/trees/<%= tree.slug %>/delete" novalidate data-once>
+      <input type="hidden" name="form_token" value="<%= formToken %>">
+      <div class="field">
+        <label class="label" for="confirm">Type the code <span class="mono"><%= tree.slug %></span> to confirm</label>
+        <input class="input mono" id="confirm" name="confirm" type="text" autocomplete="off" spellcheck="false" maxlength="12">
+      </div>
+      <button class="btn btn-danger" type="submit">Delete tree</button>
+    </form>
+  </section>
+</div>
+<%- include('partials/foot') %>

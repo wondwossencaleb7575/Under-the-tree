@@ -1,4 +1,4 @@
-<%- include('partials/head', { bodyClass: 'page-create', scripts: ['/js/preview.js'] }) %>
+<%- include('partials/head', { bodyClass: 'page-create', scripts: ['/js/preview.js', '/js/pow.js'] }) %>
 <div class="builder">
   <div class="builder-preview" aria-label="Live preview of your tree">
     <div class="preview-sticky">
@@ -14,7 +14,8 @@
     <h1 class="h1">Create your Christmas tree</h1>
     <p class="lede-sm">Choose how your tree looks. You can change it later from <strong>My tree</strong> on this device.</p>
     <% if (errors.form) { %><p class="alert alert-error" role="alert"><%= errors.form %></p><% } else if (Object.keys(errors).length) { %><p class="alert alert-error" role="alert">Please check the highlighted fields.</p><% } %>
-    <form class="form" method="post" action="/create" novalidate data-once data-tree-form>
+    <form class="form" method="post" action="/create" novalidate data-once data-tree-form data-pow-bits="<%= powBits %>" data-pow-worker="<%= asset('/js/pow-worker.js') %>">
+      <input type="hidden" name="pow" value="">
       <input type="hidden" name="form_token" value="<%= formToken %>">
       <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
       <%- include('partials/tree-fields', { tf: { values, errors, zones, timezoneLocked: false } }) %>

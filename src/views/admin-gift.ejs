@@ -1,0 +1,33 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
+<div class="narrow admin">
+  <%- include('partials/admin-nav', { an: { admin, formToken } }) %>
+  <h1 class="h1">Reported gift</h1>
+  <p class="alert alert-info">Opening this report was recorded in the audit log.</p>
+  <dl class="card admin-facts">
+    <dt>Tree</dt><dd><a class="link mono" href="/admin/trees/<%= gift.treeSlug %>"><%= gift.treeSlug %></a></dd>
+    <dt>Reason</dt><dd><%= gift.reason %><% if (gift.note) { %>: <%= gift.note %><% } %></dd>
+    <dt>Reported</dt><dd><%= gift.reportedAt.toISOString().slice(0, 16).replace('T', ' ') %> UTC</dd>
+    <dt>Category</dt><dd><%= gift.category %></dd>
+    <dt>From</dt><dd><%= gift.anonymous ? 'Anonymous (we store nothing that identifies the sender)' : gift.sender %></dd>
+    <dt>Status</dt><dd><%= gift.status %></dd>
+  </dl>
+  <section class="card">
+    <h2 class="h3">Message</h2>
+    <p class="admin-message"><%= gift.message %></p>
+  </section>
+  <div class="cta-row">
+    <% if (gift.status !== 'removed_by_admin') { %>
+    <form method="post" action="/admin/gift-reports/<%= reportId %>/remove" data-once data-confirm="Remove this gift? Its owner will not see it.">
+      <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-danger" type="submit">Remove gift</button>
+    </form>
+    <% } else { %>
+    <form method="post" action="/admin/gift-reports/<%= reportId %>/restore" data-once>
+      <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-gold" type="submit">Restore gift</button>
+    </form>
+    <% } %>
+    <form method="post" action="/admin/gift-reports/<%= reportId %>/dismiss" data-once>
+      <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-ghost" type="submit">Dismiss report</button>
+    </form>
+  </div>
+</div>
+<%- include('partials/foot') %>

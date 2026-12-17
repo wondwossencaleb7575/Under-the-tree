@@ -26,6 +26,8 @@ export function testEnv(overrides = {}) {
     MESSAGE_KEY_CURRENT: '1',
     CLIENT_IP_HEADER: 'x-test-ip',
     FORM_MIN_AGE_MS: '1000',
+    // easy puzzles keep the suite fast; the rules are the same at any difficulty
+    POW_BITS: '8',
     ...overrides,
   };
 }

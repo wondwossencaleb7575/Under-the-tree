@@ -4,3 +4,5 @@ User-agent: *
 Disallow: /my-tree
 Disallow: /recover
 Disallow: /api/
+Disallow: /admin
+Disallow: /cron/

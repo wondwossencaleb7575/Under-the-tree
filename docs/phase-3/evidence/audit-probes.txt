@@ -1,0 +1,142 @@
+# Phase 3 audit probes, run BEFORE any Phase 3 change (code at commit 68e1645), 2026-12-17T15:43:11Z
+# Throwaway test database; random keys; no real data.
+
+GET /css: 301 loc=/css/ len=153
+GET //evil.example/css: 404 loc=null len=5829
+GET /css/..%2f..%2fpackage.json: 404 loc=null len=5838
+GET /%2e%2e/package.json: 404 loc=null len=5824
+GET /.env: 404 loc=null len=5816
+GET /..%2f.env: 404 loc=null len=5821
+GET /js/../../package.json: 404 loc=null len=5824
+GET //evil.example: 404 loc=null len=5825
+GET /\evil.example: 404 loc=null len=5825
+PUT /my-tree/customize: 404 allow=null acao=null body=<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8
+PATCH /my-tree/customize: 404 allow=null acao=null body=<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8
+DELETE /my-tree/customize: 404 allow=null acao=null body=<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8
+OPTIONS /my-tree/customize: 200 allow=POST acao=null body=POST
+TRACE: client error 'TRACE' HTTP method is unsupported.
+CORS /api/me: acao=null acac=null
+created: 201
+JSON __proto__ body: 201 polluted=undefined
+form __proto__ body: 422 polluted=undefined
+malformed JSON: 400 {"error":"bad_request","message":"We couldn't read that request.","requestId":"b4ae1c04-998e-4839-84f0-162d7f49630f"}
+JSON array body: 403 {"error":"forbidden","message":"This request was blocked for your safety. Please
+text/plain body: 403
+recover with planted cookie: 303 newCookieDiffers=true cookie=utt_s=<redacted>; Path=/; HttpOnly; SameSite=Lax; Max-Age=5183999
+Host header reflected: false
+X-Forwarded-Host reflected: false
+bad percent-encoding: 500 stack=false
+long slug: 404
+6KB cookie: 200
+cache /: 200 public, max-age=60, s-maxage=300 vary=null
+cache /create: 200 no-store vary=null
+cache /tree/evgcpv4n6bh2: 200 private, no-cache vary=null
+cache /send/evgcpv4n6bh2: 200 no-store vary=null
+cache /api/trees/evgcpv4n6bh2: 200 no-store vary=null
+cache /my-tree: 200 no-store vary=null
+cache /recover: 200 no-store vary=null
+cache /api/me: 200 no-store vary=null
+cache /healthz: 200 no-store vary=null
+cache /nope: 404 no-store vary=null
+25 different senders, 25 trees, "Merry Christmas!": 5 refused with 429
+per-tree flood: first 429 at request #200; a genuine sender afterwards gets 429
+EXIT=0
+
+# ---- probe script ----
+// Phase 3 audit probes against a throwaway test database (never real data).
+import { startTestApp } from '/home/user/under-the-tree/test/helpers/app.js';
+import { client, createTree, mint, GIFT } from '/home/user/under-the-tree/test/helpers/http.js';
+
+const t = await startTestApp();
+const out = (label, v) => console.log(`${label}: ${v}`);
+try {
+  const raw = async (method, path, init = {}) => {
+    const res = await fetch(t.base + path, { method, redirect: 'manual', ...init, headers: { 'x-test-ip': '203.0.113.9', ...(init.headers ?? {}) } });
+    const text = await res.text();
+    return { status: res.status, h: res.headers, text };
+  };
+
+  // 1. static directory redirects / open redirect
+  for (const p of ['/css', '//evil.example/css', '/css/..%2f..%2fpackage.json', '/%2e%2e/package.json', '/.env', '/..%2f.env', '/js/../../package.json', '//evil.example', '/\\evil.example']) {
+    const r = await raw('GET', p);
+    out(`GET ${p}`, `${r.status} loc=${r.h.get('location')} len=${r.text.length}`);
+  }
+  // 2. methods
+  for (const m of ['PUT', 'PATCH', 'DELETE', 'OPTIONS', 'TRACE']) {
+    try {
+      const r = await raw(m, '/my-tree/customize', { headers: { Origin: t.base } });
+      out(`${m} /my-tree/customize`, `${r.status} allow=${r.h.get('allow')} acao=${r.h.get('access-control-allow-origin')} body=${r.text.slice(0, 60).replace(/\s+/g, ' ')}`);
+    } catch (e) { out(`${m}`, `client error ${e.message}`); }
+  }
+  // 3. CORS on JSON API
+  const cors = await raw('GET', '/api/me', { headers: { Origin: 'https://evil.example' } });
+  out('CORS /api/me', `acao=${cors.h.get('access-control-allow-origin')} acac=${cors.h.get('access-control-allow-credentials')}`);
+
+  // 4. prototype pollution / odd bodies
+  const c = client(t.base);
+  const tree = await createTree(t, c);
+  out('created', tree.res.status);
+  const tok = mint(t.config, 'gift', tree.slug);
+  const pp = await raw('POST', `/send/${tree.slug}`, { headers: { Origin: t.base, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ __proto__: { polluted: 1 }, constructor: { prototype: { polluted: 1 } }, form_token: tok, ...GIFT, idempotency_key: crypto.randomUUID() }) });
+  out('JSON __proto__ body', `${pp.status} polluted=${({}).polluted}`);
+  const pp2 = await raw('POST', `/send/${tree.slug}`, { headers: { Origin: t.base, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `__proto__[polluted]=1&constructor[prototype][polluted]=1&form_token=${encodeURIComponent(tok)}&message=hi` });
+  out('form __proto__ body', `${pp2.status} polluted=${({}).polluted}`);
+  const bad = await raw('POST', `/send/${tree.slug}`, { headers: { Origin: t.base, 'Content-Type': 'application/json', Accept: 'application/json' }, body: '{"a":' });
+  out('malformed JSON', `${bad.status} ${bad.text.slice(0, 120)}`);
+  const arr = await raw('POST', `/send/${tree.slug}`, { headers: { Origin: t.base, 'Content-Type': 'application/json', Accept: 'application/json' }, body: '[1,2,3]' });
+  out('JSON array body', `${arr.status} ${arr.text.slice(0, 80)}`);
+  const ct = await raw('POST', `/send/${tree.slug}`, { headers: { Origin: t.base, 'Content-Type': 'text/plain' }, body: 'message=hi' });
+  out('text/plain body', `${ct.status}`);
+
+  // 5. session fixation: attacker-chosen cookie before recovery
+  const fixed = 'A'.repeat(43);
+  const rec = await raw('POST', '/recover', { headers: { Origin: t.base, 'Content-Type': 'application/x-www-form-urlencoded', Cookie: `utt_s=${fixed}` },
+    body: new URLSearchParams({ form_token: mint(t.config, 'recover', 'recover'), recovery_key: tree.key }).toString() });
+  const setc = rec.h.getSetCookie().join(' | ');
+  out('recover with planted cookie', `${rec.status} newCookieDiffers=${!setc.includes(fixed)} cookie=${setc.replace(/utt_s=[^;]+/, 'utt_s=<redacted>')}`);
+
+  // 6. Host header: does anything reflect Host?
+  const host = await raw('GET', `/tree/${tree.slug}`, { headers: { Host: 'evil.example' } });
+  out('Host header reflected', host.text.includes('evil.example'));
+  const fwd = await raw('GET', `/tree/${tree.slug}`, { headers: { 'X-Forwarded-Host': 'evil.example', 'X-Forwarded-Proto': 'https' } });
+  out('X-Forwarded-Host reflected', fwd.text.includes('evil.example'));
+
+  // 7. error leakage: huge cookie, bad percent-encoding, long URL
+  const enc = await raw('GET', '/tree/%E0%A4%A');
+  out('bad percent-encoding', `${enc.status} stack=${/at .*\.js:\d+/.test(enc.text)}`);
+  const longUrl = await raw('GET', `/tree/${'a'.repeat(5000)}`);
+  out('long slug', `${longUrl.status}`);
+  const bigCookie = await raw('GET', '/my-tree', { headers: { Cookie: `utt_s=${'x'.repeat(6000)}` } });
+  out('6KB cookie', `${bigCookie.status}`);
+
+  // 8. Cache headers on every response type
+  for (const p of ['/', '/create', `/tree/${tree.slug}`, `/send/${tree.slug}`, `/api/trees/${tree.slug}`, '/my-tree', '/recover', '/api/me', '/healthz', '/nope']) {
+    const r = await raw('GET', p, { headers: { Cookie: [...c.jar].map(([k, v]) => `${k}=${v}`).join('; ') } });
+    out(`cache ${p}`, `${r.status} ${r.h.get('cache-control')} vary=${r.h.get('vary')}`);
+  }
+  // 9. sameMessageEverywhere false positive: 25 different people, different trees, same short text
+  let blocked = 0;
+  for (let i = 0; i < 25; i++) {
+    const owner = client(t.base, { ip: `192.0.2.${i + 1}` });
+    const tr = await createTree(t, owner);
+    const sender = client(t.base, { ip: `198.18.0.${i + 1}` });
+    const r = await sender.post(`/send/${tr.slug}`, { form: { form_token: mint(t.config, 'gift', tr.slug), ...GIFT, message: 'Merry Christmas!', idempotency_key: crypto.randomUUID() } });
+    if (r.status === 429) blocked++;
+  }
+  out('25 different senders, 25 trees, "Merry Christmas!"', `${blocked} refused with 429`);
+  // 10. per-tree hard limit: can a few networks lock one tree?
+  const victim = await createTree(t, client(t.base));
+  let firstBlock = null;
+  for (let i = 0; i < 230; i++) {
+    const s = client(t.base, { ip: `100.64.${Math.floor(i / 25)}.${i % 25 + 1}` });
+    const r = await s.post(`/send/${victim.slug}`, { form: { form_token: mint(t.config, 'gift', victim.slug), ...GIFT, message: `spam ${i}`, idempotency_key: crypto.randomUUID() } });
+    if (r.status === 429 && firstBlock === null) firstBlock = i;
+  }
+  const legit = client(t.base, { ip: '203.0.113.200' });
+  const lr = await legit.post(`/send/${victim.slug}`, { form: { form_token: mint(t.config, 'gift', victim.slug), ...GIFT, message: 'From grandma', idempotency_key: crypto.randomUUID() } });
+  out('per-tree flood', `first 429 at request #${firstBlock}; a genuine sender afterwards gets ${lr.status}`);
+} finally {
+  await t.stop();
+}

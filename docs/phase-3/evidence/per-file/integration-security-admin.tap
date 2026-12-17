@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: unauthenticated and public users get no admin data and can take no admin action
+ok 1 - unauthenticated and public users get no admin data and can take no admin action
+  ---
+  duration_ms: 391.487084
+  type: 'test'
+  ...
+# Subtest: an owner cannot become an admin: owner cookies and owner tokens grant nothing
+ok 2 - an owner cannot become an admin: owner cookies and owner tokens grant nothing
+  ---
+  duration_ms: 81.595787
+  type: 'test'
+  ...
+# Subtest: login: password and current TOTP code; cookie is HttpOnly, SameSite=Strict, 8 hours; audited
+ok 3 - login: password and current TOTP code; cookie is HttpOnly, SameSite=Strict, 8 hours; audited
+  ---
+  duration_ms: 78.573691
+  type: 'test'
+  ...
+# Subtest: login failures look identical; unknown users are not recorded; codes cannot be replayed
+ok 4 - login failures look identical; unknown users are not recorded; codes cannot be replayed
+  ---
+  duration_ms: 2086.629958
+  type: 'test'
+  ...
+# Subtest: login limits: 5 per 15 minutes per network, 10 per hour per username across networks
+ok 5 - login limits: 5 per 15 minutes per network, 10 per hour per username across networks
+  ---
+  duration_ms: 848.643592
+  type: 'test'
+  ...
+# Subtest: admin sessions: one at a time, 30 minutes idle, 8 hours at most, sign-out revokes in the database
+ok 6 - admin sessions: one at a time, 30 minutes idle, 8 hours at most, sign-out revokes in the database
+  ---
+  duration_ms: 400.52883
+  type: 'test'
+  ...
+# Subtest: tree moderation: report, suspend (public 404, owner notice), restore, delete only with confirmation; all audited
+ok 7 - tree moderation: report, suspend (public 404, owner notice), restore, delete only with confirmation; all audited
+  ---
+  duration_ms: 1298.617587
+  type: 'test'
+  ...
+# Subtest: gift moderation: messages readable only while a report is open, every view audited, anonymous stays anonymous
+ok 8 - gift moderation: messages readable only while a report is open, every view audited, anonymous stays anonymous
+  ---
+  duration_ms: 128.82089
+  type: 'test'
+  ...
+# Subtest: audit log: append-only for everyone, invisible to the app role, shown to admins
+ok 9 - audit log: append-only for everyone, invisible to the app role, shown to admins
+  ---
+  duration_ms: 72.494888
+  type: 'test'
+  ...
+# Subtest: admin writes are budgeted (120 per 10 minutes per admin)
+ok 10 - admin writes are budgeted (120 per 10 minutes per admin)
+  ---
+  duration_ms: 618.344018
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6188.96582

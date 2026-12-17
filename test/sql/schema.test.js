@@ -234,7 +234,9 @@ describe('database rules (migration 0001, as utt_app)', () => {
     const other = h('other-device');
     await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [treeA.id, other, '2027-01-01']);
     const newKey = h('recovery-key-a-2');
-    assert.equal((await app.query('SELECT utt.owner_rotate_key($1,$2) AS r', [tokA, newKey])).rows[0].r, true);
+    // migration 0002: rotation goes through owner_replace_key (the old function is no longer granted)
+    await expectPgError(app.query('SELECT utt.owner_rotate_key($1,$2) AS r', [tokA, newKey]), '42501');
+    assert.equal((await app.query('SELECT utt.owner_replace_key($1,$2,NULL) AS r', [tokA, newKey])).rows[0].r, 'ok');
     assert.equal((await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [keyA, h('y'), '2027-01-01'])).rows[0].t, null);
     assert.equal((await app.query('SELECT * FROM utt.owner_session($1)', [other])).rows.length, 0);
     assert.equal((await app.query('SELECT * FROM utt.owner_session($1)', [tokA])).rows.length, 1);
@@ -247,14 +249,16 @@ describe('database rules (migration 0001, as utt_app)', () => {
     assert.deepEqual(rows.map((r) => [r.slug, r.c]), [['aaaaaaaaaaaa', false], ['bbbbbbbbbbbb', true]]);
   });
 
-  test('C25 rate limits: single and batched', async () => {
-    const seen = [];
-    for (let i = 0; i < 3; i++) {
-      seen.push((await app.query(`SELECT allowed FROM utt.consume_rate_limit('t:k', 2, 600)`)).rows[0].allowed);
-    }
-    assert.deepEqual(seen, [true, true, false]);
-    const b = await app.query(`SELECT key, allowed FROM utt.consume_rate_limits($1, $2, $3)`, [['t:a', 't:k'], [5, 2], [600, 600]]);
-    assert.deepEqual(b.rows.map((x) => [x.key, x.allowed]), [['t:a', true], ['t:k', false]]);
+  test('C25 rate limits: counted and peeked windows, batched (apply_rate_limits)', async () => {
+    const hits = async (keys, inc) => (await app.query('SELECT limit_key, hits FROM utt.apply_rate_limits($1, $2, $3)',
+      [keys, keys.map(() => 600), inc])).rows.map((r) => [r.limit_key, r.hits]);
+    assert.deepEqual(await hits(['t:k'], [true]), [['t:k', 1]]);
+    assert.deepEqual(await hits(['t:k'], [true]), [['t:k', 2]]);
+    assert.deepEqual(await hits(['t:k', 't:a'], [false, false]), [['t:k', 2], ['t:a', 0]], 'peeking counts nothing');
+    assert.deepEqual(await hits(['t:a', 't:k'], [true, true]), [['t:a', 1], ['t:k', 3]]);
+    await expectPgError(app.query('SELECT * FROM utt.apply_rate_limits($1,$2,$3)', [['x'], [0], [true]]), '22023');
+    // the Phase 2 functions are no longer granted to the app role
+    await expectPgError(app.query(`SELECT * FROM utt.consume_rate_limit('t:k', 2, 600)`), '42501');
   });
 
   test('delete tree cascades to gifts and sessions; only via the session', async () => {

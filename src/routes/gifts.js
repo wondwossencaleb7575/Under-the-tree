@@ -3,11 +3,11 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { CATEGORIES, COLORS, DEFAULT_GIFT, PATTERNS, RIBBONS, SHAPES, values } from '../domain/options.js';
+import { abuseGate, flagSuspect } from '../security/abuse.js';
 import { abuseRef } from '../security/client-ip.js';
 import { encryptField, giftAad, hmac } from '../security/crypto.js';
-import { AppError, forbidden, tooMany } from '../security/errors.js';
+import { AppError, forbidden } from '../security/errors.js';
 import { log } from '../security/logger.js';
-import { rl } from '../security/rate-limits.js';
 import { checkFormToken, issueFormToken } from '../security/session.js';
 import { dedupText, validateGiftInput } from '../validation/fields.js';
 import { giftsClosed, loadPublicTree, publicTreeView, treeTiming, wantsJson } from './shared.js';
@@ -27,6 +27,7 @@ export function giftRoutes({ config, store }) {
       values: { ...DEFAULT_GIFT, sender_mode: '', sender_name: '', message: '', ...v, idempotency_key: v.idempotency_key ?? randomUUID() },
       errors,
       formToken: issueFormToken(config, 'gift', tree.slug),
+      powBits: config.powBits,
     });
   }
 
@@ -44,16 +45,19 @@ export function giftRoutes({ config, store }) {
     const token = checkFormToken(config, body.form_token, { purpose: 'gift', scope: slug, minAgeMs: config.formMinAgeMs });
     if (!token.ok && (token.reason === 'invalid' || token.reason === 'missing')) {
       log('warn', { event: 'form_rejected', reqId: req.id, route: '/send/:slug', reason: token.reason, ipTag: req.ipTag });
+      await flagSuspect(store, req, `token_${token.reason}`);
       throw forbidden();
     }
     if (typeof body.website === 'string' && body.website.trim() !== '') {
       log('warn', { event: 'honeypot', reqId: req.id, route: '/send/:slug', ipTag: req.ipTag });
+      await flagSuspect(store, req, 'honeypot');
       throw new AppError(400, 'bad_request', "We couldn't place that gift. Please try again.");
     }
 
     const tree = await loadPublicTree(store, req, slug);
-    if (!treeTiming(tree).accepting) {
-      if (json) throw giftsClosed();
+    const timing = treeTiming(tree);
+    if (!timing.accepting) {
+      if (json) throw giftsClosed(timing);
       return renderClosed(res, tree, 409);
     }
 
@@ -76,17 +80,25 @@ export function giftRoutes({ config, store }) {
     // A double-click or a retried request: the first one already stored it.
     if (await store.giftKeyUsed(tree.id, g.idempotency_key)) return placed(res, json, tree.slug, g, tree.gift_count);
 
+    // Rate limits: hard ones refuse (429); soft ones require the proof-of-work
+    // solution the page computed while the sender was writing.
     const textKey = hmac(config.appHmacKey, `utt:msg:v1:${dedupText(g.message)}`).subarray(0, 12).toString('base64url');
-    const limits = await store.consumeRateLimits([
-      rl('giftPerIp', req.ipTag),
-      rl('giftPerIpDay', req.ipTag),
-      rl('giftPerTree', tree.id),
-      rl('giftGlobal', 'all'),
-      rl('sameMessageEverywhere', textKey),
-    ]);
-    if (!limits.allowed) {
-      log('warn', { event: 'rate_limited', reqId: req.id, route: '/send/:slug', limit: limits.failedKey?.split(':')[0], ipTag: req.ipTag });
-      throw tooMany(limits.retryAfter);
+    const gate = await abuseGate({ config, store }, req, {
+      route: '/send/:slug',
+      token: body.form_token,
+      nonce: body.pow,
+      checks: [
+        { rule: 'giftPerIp', subject: req.ipTag },
+        { rule: 'giftPerIpDay', subject: req.ipTag },
+        { rule: 'giftPerTree', subject: tree.id },
+        { rule: 'giftGlobal', subject: 'all' },
+        { rule: 'sameMessage', subject: textKey },
+      ],
+    });
+    if (!gate.ok) {
+      const msg = 'Lots of gifts are being wrapped right now. Please keep this page open for a few seconds, then press "Place Gift" again.';
+      if (json) throw new AppError(429, 'challenge_required', msg);
+      return renderSendForm(res, tree, { values: echo, errors: { form: msg }, status: 429 });
     }
 
     // Duplicate check is scoped to tree + sender network + text, and a hit is
@@ -119,9 +131,10 @@ export function giftRoutes({ config, store }) {
       log('info', { event: result === 'created' ? 'gift_created' : 'gift_retry', reqId: req.id, ipTag: req.ipTag });
       return placed(res, json, tree.slug, g, tree.gift_count + (result === 'created' ? 1 : 0));
     } catch (err) {
-      if (/** @type {any} */ (err).hint === 'utt:not_accepting') {
-        if (json) throw giftsClosed();
-        return renderClosed(res, tree, 409);
+      const hint = /** @type {any} */ (err).hint;
+      if (hint === 'utt:not_accepting' || hint === 'utt:paused') {
+        if (json) throw giftsClosed({ paused: hint === 'utt:paused' });
+        return renderClosed(res, { ...tree, gifts_paused: hint === 'utt:paused' }, 409);
       }
       throw err;
     }

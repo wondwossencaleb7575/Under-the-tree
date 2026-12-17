@@ -1,4 +1,4 @@
-<%- include('partials/head', { bodyClass: 'page-send', scripts: ['/js/gift-form.js'] }) %>
+<%- include('partials/head', { bodyClass: 'page-send', scripts: ['/js/gift-form.js', '/js/pow.js'] }) %>
 <div class="send-backdrop" aria-hidden="true"><%- svg.scene(tree.background) %></div>
 <div class="builder builder--send">
   <div class="builder-preview">
@@ -14,7 +14,8 @@
     <h1 class="h1">Leave a gift for <%= tree.display_name %></h1>
     <p class="lede-sm">Write something from the heart. Your gift stays sealed until Christmas Day, and nobody else who visits this tree can read it.</p>
     <% if (errors.form) { %><p class="alert alert-error" role="alert"><%= errors.form %></p><% } else if (Object.keys(errors).length) { %><p class="alert alert-error" role="alert">Please check the highlighted fields.</p><% } %>
-    <form class="form" method="post" action="/send/<%= tree.slug %>" novalidate data-once data-gift-form>
+    <form class="form" method="post" action="/send/<%= tree.slug %>" novalidate data-once data-gift-form data-pow-bits="<%= powBits %>" data-pow-worker="<%= asset('/js/pow-worker.js') %>">
+      <input type="hidden" name="pow" value="">
       <input type="hidden" name="form_token" value="<%= formToken %>">
       <input type="hidden" name="idempotency_key" value="<%= values.idempotency_key %>">
       <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>

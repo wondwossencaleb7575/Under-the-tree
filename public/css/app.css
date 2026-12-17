@@ -676,3 +676,29 @@ select.input option, select.input optgroup { background: var(--midnight); color:
 .owner { max-width: 1240px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 40px) 0; }
 .owner .builder { padding-left: 0; padding-right: 0; }
 .builder-form > p.center { margin-top: 18px; }
+
+/* owner: recent activity */
+.activity { list-style: none; margin: 0 0 .75rem; padding: 0; display: grid; gap: .5rem; }
+.activity li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); }
+.activity li:last-child { border-bottom: 0; }
+fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.field > legend { padding: 0; margin-bottom: 8px; }
+.tree-report { margin: 18px 0 8px; }
+
+/* moderation console */
+.page-admin .narrow.admin { max-width: 1040px; }
+.admin-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 20px; }
+.admin-nav form.inline { margin-left: auto; }
+.btn-sm { min-height: 36px; padding: 6px 14px; font-size: .9rem; }
+.admin-find { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 20px; }
+.admin-find .field { flex: 1 1 280px; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.admin-table th, .admin-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.admin-table td.mono { word-break: break-all; }
+.admin-facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0 0 20px; }
+.admin-facts dt { color: var(--muted); }
+.admin-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.table-wrap:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }

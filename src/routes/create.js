@@ -4,11 +4,11 @@ import { Router } from 'express';
 import QRCode from 'qrcode';
 import { BACKGROUNDS, DEFAULT_TREE, GIFT_DECOR, LIGHTS, ORNAMENTS, SNOW, THEMES, TOPPERS, values } from '../domain/options.js';
 import { formatDateTime, timezoneGroups } from '../render/format.js';
-import { AppError, forbidden, tooMany } from '../security/errors.js';
+import { abuseGate, flagSuspect } from '../security/abuse.js';
+import { AppError, forbidden } from '../security/errors.js';
 import { hashOwnerKey, newRecoveryKey, newSlug } from '../security/crypto.js';
 import { privatePage } from '../security/headers.js';
 import { log } from '../security/logger.js';
-import { rl } from '../security/rate-limits.js';
 import { checkFormToken, getOwner, issueFormToken, newSession, setSessionCookie } from '../security/session.js';
 import { validateTreeInput } from '../validation/fields.js';
 
@@ -35,6 +35,7 @@ export function createRoutes({ config, store }) {
       errors,
       zones,
       formToken: issueFormToken(config, 'create', 'create'),
+      powBits: config.powBits,
     });
   }
 
@@ -52,12 +53,16 @@ export function createRoutes({ config, store }) {
     const token = checkFormToken(config, body.form_token, { purpose: 'create', scope: 'create', minAgeMs: config.formMinAgeMs });
     if (!token.ok) {
       log('warn', { event: 'form_rejected', reqId: req.id, route: '/create', reason: token.reason, ipTag: req.ipTag });
-      if (token.reason === 'invalid' || token.reason === 'missing') throw forbidden();
+      if (token.reason === 'invalid' || token.reason === 'missing') {
+        await flagSuspect(store, req, `token_${token.reason}`);
+        throw forbidden();
+      }
       return renderForm(req, res, { values: { ...DEFAULT_TREE, ...pickEcho(body) }, errors: { form: token.reason === 'too_fast' ? 'That was very fast! Please check your choices and press Create again.' : 'This form expired. Please press Create again.' }, status: 400 });
     }
     // Honeypot: real people never see or fill this field.
     if (typeof body.website === 'string' && body.website.trim() !== '') {
       log('warn', { event: 'honeypot', reqId: req.id, route: '/create', ipTag: req.ipTag });
+      await flagSuspect(store, req, 'honeypot');
       throw new AppError(400, 'bad_request', "We couldn't create that tree. Please try again.");
     }
 
@@ -67,14 +72,26 @@ export function createRoutes({ config, store }) {
       return res.status(409).render('already', { title: 'You already have a tree', owner });
     }
 
-    const limits = await store.consumeRateLimits([rl('createPerIp', req.ipTag), rl('createPerIpDay', req.ipTag), rl('createGlobal', 'all')]);
-    if (!limits.allowed) {
-      log('warn', { event: 'rate_limited', reqId: req.id, route: '/create', limit: limits.failedKey?.split(':')[0], ipTag: req.ipTag });
-      throw tooMany(limits.retryAfter);
-    }
-
     const v = validateTreeInput(body, { timezones: await store.timezones() });
     if (!v.ok) return renderForm(req, res, { values: { ...DEFAULT_TREE, ...pickEcho(body) }, errors: v.errors, status: 422 });
+
+    const gate = await abuseGate({ config, store }, req, {
+      route: '/create',
+      token: body.form_token,
+      nonce: body.pow,
+      checks: [
+        { rule: 'createPerIp', subject: req.ipTag },
+        { rule: 'createPerIpDay', subject: req.ipTag },
+        { rule: 'createGlobal', subject: 'all' },
+      ],
+    });
+    if (!gate.ok) {
+      return renderForm(req, res, {
+        values: { ...DEFAULT_TREE, ...pickEcho(body) },
+        errors: { form: 'Lots of trees are being planted right now. Please keep this page open for a few seconds, then press Create again.' },
+        status: 429,
+      });
+    }
 
     const key = newRecoveryKey();
     const session = newSession();

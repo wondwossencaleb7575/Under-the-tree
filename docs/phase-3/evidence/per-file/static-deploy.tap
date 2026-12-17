@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: vercel.json: daily purge cron, and security headers on static files (P3-19)
+ok 1 - vercel.json: daily purge cron, and security headers on static files (P3-19)
+  ---
+  duration_ms: 1.642087
+  type: 'test'
+  ...
+# Subtest: .vercelignore keeps secrets, tests, docs and tooling out of the deployment
+ok 2 - .vercelignore keeps secrets, tests, docs and tooling out of the deployment
+  ---
+  duration_ms: 0.272249
+  type: 'test'
+  ...
+# Subtest: robots.txt keeps private and moderation pages out of search engines
+ok 3 - robots.txt keeps private and moderation pages out of search engines
+  ---
+  duration_ms: 0.32219
+  type: 'test'
+  ...
+# Subtest: P3-14: CI actions are pinned to full commit SHAs
+ok 4 - P3-14: CI actions are pinned to full commit SHAs
+  ---
+  duration_ms: 0.529119
+  type: 'test'
+  ...
+# Subtest: .env.example documents every Phase 3 setting with no values for secrets
+ok 5 - .env.example documents every Phase 3 setting with no values for secrets
+  ---
+  duration_ms: 0.511996
+  type: 'test'
+  ...
+# Subtest: dependencies stay pinned to exact versions with integrity hashes
+ok 6 - dependencies stay pinned to exact versions with integrity hashes
+  ---
+  duration_ms: 1.75463
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 66.038828

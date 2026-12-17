@@ -6,6 +6,12 @@
     <p class="lede-sm"><strong><%= plural(tree.gift_count, 'sealed gift', 'sealed gifts') %></strong> under your tree. <a class="link" href="/tree/<%= tree.slug %>">View public page</a></p>
   </header>
   <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
+  <% if (suspended) { %>
+  <section class="card card-warn" aria-labelledby="susp-h">
+    <h2 class="h3" id="susp-h">Your tree is suspended</h2>
+    <p>After a report, our moderators have hidden your tree while they look at it. Visitors can't see it or leave gifts right now. Your sealed gifts are safe and still sealed. If you think this is a mistake, contact us through the details on the <a class="link" href="/safety">Safety page</a>.</p>
+  </section>
+  <% } %>
   <% if (!keyConfirmed) { %>
   <section class="card card-warn" aria-labelledby="nokey-h">
     <h2 class="h3" id="nokey-h">You haven't confirmed saving your recovery key</h2>
@@ -45,11 +51,39 @@
         </form>
       </section>
 
+      <% if (!timing.revealed && !suspended) { %>
+      <section class="card" aria-labelledby="gifts-h">
+        <h2 class="h3" id="gifts-h">New gifts</h2>
+        <% if (tree.gifts_paused) { %>
+        <p>New gifts are <strong>paused</strong>. Visitors can still see your tree, and the gifts already under it stay sealed.</p>
+        <form method="post" action="/my-tree/gifts" data-once>
+          <input type="hidden" name="form_token" value="<%= formToken %>">
+          <input type="hidden" name="paused" value="0">
+          <button class="btn btn-gold" type="submit">Accept gifts again</button>
+        </form>
+        <% } else { %>
+        <p>Your tree is accepting gifts. If you're getting gifts you don't want, you can pause new ones at any time and resume later.</p>
+        <form method="post" action="/my-tree/gifts" data-once>
+          <input type="hidden" name="form_token" value="<%= formToken %>">
+          <input type="hidden" name="paused" value="1">
+          <button class="btn btn-ghost" type="submit">Pause new gifts</button>
+        </form>
+        <% } %>
+      </section>
+      <% } %>
+
       <section class="card" aria-labelledby="keys-h">
         <h2 class="h3" id="keys-h">Recovery key and devices</h2>
         <p>Lost your recovery key, or worried someone else has it? Make a new one. The old key stops working and every other device is signed out.</p>
-        <form method="post" action="/my-tree/recovery-key" data-once>
+        <form class="form" method="post" action="/my-tree/recovery-key" novalidate data-once>
           <input type="hidden" name="form_token" value="<%= formToken %>">
+          <% if (keyConfirmed) { %>
+          <div class="field">
+            <label class="label" for="current_key">Your current recovery key</label>
+            <input class="input mono" id="current_key" name="current_key" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="UTT1-XXXX-XXXX-…"<% if (errors.current_key) { %> aria-invalid="true" aria-describedby="err-current_key"<% } %>>
+            <% if (errors.current_key) { %><p class="field-error" id="err-current_key"><%= errors.current_key %></p><% } else { %><p class="hint">We ask for it so nobody else using this browser can lock you out of your tree.</p><% } %>
+          </div>
+          <% } %>
           <button class="btn btn-ghost" type="submit">Make a new recovery key</button>
         </form>
         <hr class="rule">
@@ -58,7 +92,22 @@
           <input type="hidden" name="form_token" value="<%= formToken %>">
           <button class="btn btn-ghost" type="submit">Sign out on this device</button>
         </form>
+        <p class="small muted">Signed in somewhere you no longer use, like a lost phone or a shared computer?</p>
+        <form method="post" action="/my-tree/sign-out-everywhere" data-once data-confirm="<%= keyConfirmed ? 'This signs you out on every device, including this one. You will need your recovery key to sign back in. Continue?' : 'You have not confirmed saving your recovery key. Signing out everywhere without it may lose your tree for good. Continue?' %>">
+          <input type="hidden" name="form_token" value="<%= formToken %>">
+          <button class="btn btn-ghost" type="submit">Sign out on every device</button>
+        </form>
       </section>
+
+      <% if (events.length) { %>
+      <section class="card" aria-labelledby="activity-h">
+        <h2 class="h3" id="activity-h">Recent activity</h2>
+        <ul class="activity">
+          <% events.forEach((e) => { %><li><span><%= e.label %></span> <time class="muted small" datetime="<%= e.at.toISOString() %>"><%= formatDateTime(e.at, tree.timezone) %></time></li><% }) %>
+        </ul>
+        <p class="small muted">This list never shows who sent gifts or what they say.</p>
+      </section>
+      <% } %>
 
       <section class="card card-danger" aria-labelledby="danger-h">
         <h2 class="h3" id="danger-h">Delete my tree</h2>

@@ -8,6 +8,9 @@
     </header>
     <div class="tree-panel">
       <p class="gift-count" data-gift-count><span class="gift-count-num"><%= tree.gift_count.toLocaleString('en-US') %></span> <%= tree.gift_count === 1 ? 'sealed gift' : 'sealed gifts' %> under the tree</p>
+      <% if (!timing.revealed && tree.gifts_paused) { %>
+        <p class="small muted">New gifts are paused for now.</p>
+      <% } %>
       <% if (timing.revealed) { %>
         <p class="lede-sm">Merry Christmas! These gifts are ready for <%= tree.display_name %> to open.</p>
       <% } else { %>
@@ -20,6 +23,9 @@
     </div>
   </div>
 </section>
+<% if (!isOwner) { %>
+<p class="center small tree-report"><a class="link muted" href="/tree/<%= tree.slug %>/report" rel="nofollow">Report this tree</a></p>
+<% } %>
 <% if (isOwner) { %>
 <div class="narrow">
   <p class="alert alert-info">This is your tree. Only you see this panel. Share the link below. It never gives anyone control of your tree.</p>

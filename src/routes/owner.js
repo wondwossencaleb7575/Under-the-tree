@@ -4,17 +4,38 @@
 import { Router } from 'express';
 import { BOX_LIMIT } from '../db/store.js';
 import { timezoneGroups } from '../render/format.js';
-import { AppError, forbidden, tooMany } from '../security/errors.js';
+import { enforceLimits, flagSuspect } from '../security/abuse.js';
+import { AppError, forbidden } from '../security/errors.js';
 import { hashOwnerKey, newRecoveryKey, normalizeRecoveryKey } from '../security/crypto.js';
 import { privatePage } from '../security/headers.js';
 import { log } from '../security/logger.js';
-import { rl } from '../security/rate-limits.js';
 import { checkFormToken, clearSessionCookie, getOwner, issueFormToken, newSession, setSessionCookie } from '../security/session.js';
 import { validateTreeInput } from '../validation/fields.js';
 import { pickEcho, qrSvg, shareText, treeUrl } from './create.js';
 import { publicTreeView, treeTiming, wantsJson } from './shared.js';
 
 const signedOut = () => new AppError(401, 'not_owner', 'You are not signed in as the owner of a tree on this device.');
+
+/** What the owner sees in "Recent activity". Event names come from a CHECK-constrained column. */
+export const EVENT_LABELS = Object.freeze({
+  created: 'Tree created',
+  recovered: 'Signed in with the recovery key',
+  key_replaced: 'Recovery key replaced (other devices signed out)',
+  signed_out_everywhere: 'Signed out on every device',
+  gifts_paused: 'New gifts paused',
+  gifts_resumed: 'New gifts resumed',
+  suspended: 'Tree suspended by our moderators',
+  unsuspended: 'Tree restored by our moderators',
+  gift_removed: 'A gift was removed by our moderators',
+});
+
+const NOTICES = Object.freeze({
+  saved: 'Your tree has been updated.',
+  keysaved: 'Thank you! Keep that recovery key somewhere safe.',
+  recovered: 'Welcome back! You are signed in to your tree on this device.',
+  paused: 'New gifts are paused. Visitors can still see your tree, and the gifts already under it are safe.',
+  resumed: 'Your tree is accepting gifts again.',
+});
 
 /** @param {{ config: any, store: import('../db/store.js').Store }} deps */
 export function ownerRoutes({ config, store }) {
@@ -29,15 +50,17 @@ export function ownerRoutes({ config, store }) {
       log('warn', { event: 'form_rejected', reqId: req.id, route: req.path, reason: token.reason, ipTag: req.ipTag });
       throw forbidden();
     }
-    const limits = await store.consumeRateLimits([rl('ownerWrite', owner.treeId)]);
-    if (!limits.allowed) throw tooMany(limits.retryAfter);
+    await enforceLimits(store, req, [
+      { rule: 'ownerWrite', subject: owner.treeId },
+      { rule: 'ownerWriteSession', subject: owner.sessionId },
+    ], req.path);
     return owner;
   }
 
   async function renderOwnerPage(req, res, owner, { values = null, errors = {}, status = 200, notice = null } = {}) {
     const tree = await store.ownerTree(owner.treeId);
     if (!tree) throw signedOut();
-    const [boxes, zones] = await Promise.all([store.giftBoxes(tree.id, BOX_LIMIT), store.timezones()]);
+    const [boxes, zones, events] = await Promise.all([store.giftBoxes(tree.id, BOX_LIMIT), store.timezones(), store.ownerEvents(owner.tokenHash, 8)]);
     const timing = treeTiming(tree);
     const publicUrl = treeUrl(config.appOrigin, tree.slug);
     privatePage(res);
@@ -47,6 +70,8 @@ export function ownerRoutes({ config, store }) {
       values: values ?? { ...publicTreeView(tree), greeting: tree.greeting ?? '', timezone: tree.owner_timezone },
       errors,
       notice,
+      suspended: tree.status !== 'active',
+      events: events.map((e) => ({ label: EVENT_LABELS[/** @type {keyof typeof EVENT_LABELS} */ (e.event)] ?? 'Account activity', at: e.created_at })),
       boxes,
       extraBoxes: Math.max(0, tree.gift_count - boxes.length),
       timing,
@@ -66,7 +91,8 @@ export function ownerRoutes({ config, store }) {
       privatePage(res);
       return res.status(200).render('no-tree', { title: 'My tree' });
     }
-    const notice = { saved: 'Your tree has been updated.', keysaved: 'Thank you! Keep that recovery key somewhere safe.', recovered: 'Welcome back! You are signed in to your tree on this device.' }[String(req.query.n ?? '')] ?? null;
+    const n = String(req.query.n ?? '');
+    const notice = Object.hasOwn(NOTICES, n) ? NOTICES[/** @type {keyof typeof NOTICES} */ (n)] : null;
     return renderOwnerPage(req, res, owner, { notice });
   });
 
@@ -101,14 +127,39 @@ export function ownerRoutes({ config, store }) {
     return res.redirect(303, '/my-tree?n=keysaved');
   });
 
+  // Pausing stops new gifts (the database trigger refuses them too); sealed gifts stay as they are.
+  r.post('/my-tree/gifts', async (req, res) => {
+    const owner = await requireOwnerWrite(req);
+    const v = req.body?.paused;
+    if (v !== '1' && v !== '0') throw new AppError(400, 'bad_request', 'Please choose whether to pause or resume gifts.');
+    const ok = await store.ownerSetGiftsPaused(owner.tokenHash, v === '1');
+    if (!ok) throw signedOut();
+    log('info', { event: v === '1' ? 'gifts_paused' : 'gifts_resumed', reqId: req.id });
+    if (wantsJson(req)) return res.json({ ok: true, paused: v === '1' });
+    return res.redirect(303, `/my-tree?n=${v === '1' ? 'paused' : 'resumed'}`);
+  });
+
   // A new recovery key: the old one stops working and other devices are signed out.
+  // Once the owner has confirmed saving the current key, it must be presented
+  // too, so a borrowed or stolen session cannot lock the real owner out (P3-08).
   r.post('/my-tree/recovery-key', async (req, res) => {
     const owner = await requireOwnerWrite(req);
-    const limits = await store.consumeRateLimits([rl('rotateKey', owner.treeId)]);
-    if (!limits.allowed) throw tooMany(limits.retryAfter);
+    let currentHash = null;
+    if (owner.keyConfirmed) {
+      await enforceLimits(store, req, [{ rule: 'keyCheck', subject: owner.treeId }], req.path);
+      const current = normalizeRecoveryKey(req.body?.current_key);
+      if (!current) return renderOwnerPage(req, res, owner, { errors: { current_key: 'Please enter your current recovery key.' }, status: 422 });
+      currentHash = hashOwnerKey(config.ownerKeyPepper, current);
+    }
+    await enforceLimits(store, req, [{ rule: 'rotateKey', subject: owner.treeId, peek: true }], req.path);
     const key = newRecoveryKey();
-    const ok = await store.ownerRotateKey(owner.tokenHash, hashOwnerKey(config.ownerKeyPepper, key.canonical));
-    if (!ok) throw signedOut();
+    const result = await store.ownerReplaceKey(owner.tokenHash, hashOwnerKey(config.ownerKeyPepper, key.canonical), currentHash);
+    if (result === 'not_owner') throw signedOut();
+    if (result === 'wrong_key') {
+      log('warn', { event: 'key_check_failed', reqId: req.id, ipTag: req.ipTag });
+      return renderOwnerPage(req, res, owner, { errors: { current_key: "That isn't your current recovery key." }, status: 422 });
+    }
+    await enforceLimits(store, req, [{ rule: 'rotateKey', subject: owner.treeId }], req.path);
     log('info', { event: 'key_rotated', reqId: req.id });
     privatePage(res);
     return res.status(200).render('key', {
@@ -124,6 +175,16 @@ export function ownerRoutes({ config, store }) {
     clearSessionCookie(config, res);
     log('info', { event: 'signed_out', reqId: req.id });
     return res.redirect(303, '/');
+  });
+
+  // Ends every session of this tree, this one included (a lost phone, a shared computer).
+  r.post('/my-tree/sign-out-everywhere', async (req, res) => {
+    const owner = await requireOwnerWrite(req);
+    const n = await store.ownerSignOutEverywhere(owner.tokenHash);
+    if (n === null) throw signedOut();
+    clearSessionCookie(config, res);
+    log('info', { event: 'signed_out_everywhere', reqId: req.id });
+    return res.redirect(303, '/recover?n=everywhere');
   });
 
   r.get('/my-tree/delete', async (req, res) => {
@@ -151,24 +212,29 @@ export function ownerRoutes({ config, store }) {
   });
 
   // ---- recovery: the recovery key restores ownership on a new device ----
-  const renderRecover = (res, { error = null, status = 200 } = {}) => {
+  const renderRecover = (res, { error = null, status = 200, notice = null } = {}) => {
     privatePage(res);
-    res.status(status).render('recover', { title: 'Recover my tree', error, formToken: issueFormToken(config, 'recover', 'recover') });
+    res.status(status).render('recover', { title: 'Recover my tree', error, notice, formToken: issueFormToken(config, 'recover', 'recover') });
   };
 
-  r.get('/recover', (_req, res) => renderRecover(res));
+  r.get('/recover', (req, res) => renderRecover(res, {
+    notice: req.query.n === 'everywhere' ? "You've been signed out on every device, including this one. Use your recovery key to sign back in." : null,
+  }));
 
   r.post('/recover', async (req, res) => {
     const token = checkFormToken(config, req.body?.form_token, { purpose: 'recover', scope: 'recover', minAgeMs: 1000 });
     if (!token.ok) {
-      if (token.reason === 'invalid' || token.reason === 'missing') throw forbidden();
+      if (token.reason === 'invalid' || token.reason === 'missing') {
+        await flagSuspect(store, req, `token_${token.reason}`);
+        throw forbidden();
+      }
       return renderRecover(res, { error: 'Please try again.', status: 400 });
     }
-    const limits = await store.consumeRateLimits([rl('recoverPerIp', req.ipTag), rl('recoverGlobal', 'all')]);
-    if (!limits.allowed) {
-      log('warn', { event: 'rate_limited', reqId: req.id, route: '/recover', limit: limits.failedKey?.split(':')[0], ipTag: req.ipTag });
-      throw tooMany(limits.retryAfter);
-    }
+    // Counted before the key is looked at, so every guess spends budget (P3: no oracle, no brute force).
+    await enforceLimits(store, req, [
+      { rule: 'recoverPerIp', subject: req.ipTag },
+      { rule: 'recoverGlobal', subject: 'all' },
+    ], '/recover');
     const canonical = normalizeRecoveryKey(req.body?.recovery_key);
     const generic = "That recovery key doesn't match a tree. Check it and try again.";
     if (!canonical) return renderRecover(res, { error: generic, status: 422 });

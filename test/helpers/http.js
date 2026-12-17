@@ -3,6 +3,7 @@
 // HMAC key, so they don't have to sleep for the minimum fill time).
 import { randomUUID } from 'node:crypto';
 import { signFormToken } from '../../src/security/crypto.js';
+import { solvePow } from '../../src/security/pow.js';
 
 let ipCounter = 10;
 export const nextIp = () => `198.51.100.${ipCounter++}`;
@@ -46,9 +47,12 @@ export const TREE = Object.freeze({
   ornaments: 'gold', topper: 'angel', snow: 'flurry', gift_decor: 'sparkles', timezone: 'Africa/Addis_Ababa',
 });
 
-/** Creates a tree through the real HTTP endpoint. */
+/** Creates a tree through the real HTTP endpoint. Pass { solve: true } to include a solved challenge. */
 export async function createTree(t, c, overrides = {}) {
-  const res = await c.post('/create', { form: { form_token: mint(t.config, 'create', 'create'), ...TREE, ...overrides } });
+  const { solve, ...rest } = overrides;
+  const form = { form_token: mint(t.config, 'create', 'create'), ...TREE, ...rest };
+  if (solve) form.pow = solvePow(form.form_token, t.config.powBits);
+  const res = await c.post('/create', { form });
   if (res.status !== 201) return { res };
   const slug = /\/tree\/([0-9a-z]{12})/.exec(res.text)[1];
   const key = /(UTT1(?:-[0-9A-Z]{4}){8})/.exec(res.text)[1];
@@ -62,8 +66,12 @@ export const GIFT = Object.freeze({
   shape: 'square', wrapping_color: 'red', ribbon: 'classic_bow', pattern: 'none',
 });
 
+/** Places a gift through the real HTTP endpoint. Pass { solve: true } to include a solved challenge. */
 export async function placeGift(t, c, slug, overrides = {}) {
-  return c.post(`/send/${slug}`, { form: { form_token: mint(t.config, 'gift', slug), idempotency_key: randomUUID(), ...GIFT, ...overrides } });
+  const { solve, ...rest } = overrides;
+  const form = { form_token: mint(t.config, 'gift', slug), idempotency_key: randomUUID(), ...GIFT, ...rest };
+  if (solve) form.pow = solvePow(form.form_token, t.config.powBits);
+  return c.post(`/send/${slug}`, { form });
 }
 
 /** Captures log lines while fn runs. */

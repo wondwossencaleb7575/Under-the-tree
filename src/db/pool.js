@@ -1,6 +1,7 @@
 // node-postgres pool for the least-privilege app role (utt_app).
 // Small pool per serverless instance; statement timeouts keep spikes bounded.
 import pg from 'pg';
+import { sslOption, stripTlsParams } from './tls.js';
 
 // timestamptz -> Date (default), bytea -> Buffer (default). int8 counts are
 // cast to int in SQL, so no BigInt handling is needed here.
@@ -9,7 +10,9 @@ import pg from 'pg';
 export function createPool(config) {
   /** @type {import('pg').PoolConfig} */
   const opts = {
-    connectionString: config.databaseUrl,
+    // config refuses TLS parameters in the URL; stripping them again here means
+    // a URL can never override the TLS options below (finding P3-04)
+    connectionString: stripTlsParams(config.databaseUrl),
     max: config.poolMax,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,
@@ -17,11 +20,8 @@ export function createPool(config) {
     idle_in_transaction_session_timeout: 10_000,
     application_name: 'under-the-tree',
   };
-  if (config.dbSsl === 'verify') {
-    opts.ssl = config.dbCaCert ? { rejectUnauthorized: true, ca: config.dbCaCert } : { rejectUnauthorized: true };
-  } else if (config.dbSsl === 'require') {
-    opts.ssl = { rejectUnauthorized: false };
-  }
+  const ssl = sslOption(/** @type {any} */ (config.dbSsl), config.dbCaCert);
+  if (ssl) opts.ssl = ssl;
   const pool = new pg.Pool(opts);
   // An idle client error must not crash the process; the next query reconnects.
   pool.on('error', () => {});

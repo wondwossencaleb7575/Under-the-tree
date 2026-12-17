@@ -1,0 +1,1260 @@
+
+> under-the-tree@0.2.0 test
+> node --test --test-concurrency=1 "test/unit/**/*.test.js" "test/static/**/*.test.js" "test/sql/**/*.test.js" "test/integration/**/*.test.js"
+
+TAP version 13
+# Subtest: GET /create shows the form with a signed token, honeypot and timezone list
+ok 1 - GET /create shows the form with a signed token, honeypot and timezone list
+  ---
+  duration_ms: 219.181035
+  type: 'test'
+  ...
+# Subtest: creating a tree: 201, owner cookie, recovery key shown once, verifier stored, reveal computed server-side
+ok 2 - creating a tree: 201, owner cookie, recovery key shown once, verifier stored, reveal computed server-side
+  ---
+  duration_ms: 42.52912
+  type: 'test'
+  ...
+# Subtest: slugs are unique and unpredictable across many trees
+ok 3 - slugs are unique and unpredictable across many trees
+  ---
+  duration_ms: 86.218483
+  type: 'test'
+  ...
+# Subtest: ownership fields, slug and reveal time cannot be supplied by the client (mass assignment)
+ok 4 - ownership fields, slug and reveal time cannot be supplied by the client (mass assignment)
+  ---
+  duration_ms: 15.698141
+  type: 'test'
+  ...
+# Subtest: invalid input is refused with 422 and nothing is stored
+ok 5 - invalid input is refused with 422 and nothing is stored
+  ---
+  duration_ms: 58.163781
+  type: 'test'
+  ...
+# Subtest: HTML in names and greetings is stored as text and escaped on every page
+ok 6 - HTML in names and greetings is stored as text and escaped on every page
+  ---
+  duration_ms: 27.728319
+  type: 'test'
+  ...
+# Subtest: CSRF: missing or foreign tokens and cross-site origins are refused
+ok 7 - CSRF: missing or foreign tokens and cross-site origins are refused
+  ---
+  duration_ms: 24.857136
+  type: 'test'
+  ...
+# Subtest: a form submitted faster than a person could is asked to try again (no tree made)
+ok 8 - a form submitted faster than a person could is asked to try again (no tree made)
+  ---
+  duration_ms: 7.106076
+  type: 'test'
+  ...
+# Subtest: honeypot submissions are refused
+ok 9 - honeypot submissions are refused
+  ---
+  duration_ms: 5.091522
+  type: 'test'
+  ...
+# Subtest: one tree per browser: a second create with the owner cookie is refused
+ok 10 - one tree per browser: a second create with the owner cookie is refused
+  ---
+  duration_ms: 16.17026
+  type: 'test'
+  ...
+# Subtest: tree creation: over 5 an hour per network needs a solved challenge; over 30 is refused (429)
+ok 11 - tree creation: over 5 an hour per network needs a solved challenge; over 30 is refused (429)
+  ---
+  duration_ms: 337.756039
+  type: 'test'
+  ...
+# Subtest: logs never contain the recovery key, names, session token or raw IP
+ok 12 - logs never contain the recovery key, names, session token or raw IP
+  ---
+  duration_ms: 8.383057
+  type: 'test'
+  ...
+# Subtest: GET /send/:slug renders the form with a token and a fresh idempotency key
+ok 13 - GET /send/:slug renders the form with a token and a fresh idempotency key
+  ---
+  duration_ms: 239.788346
+  type: 'test'
+  ...
+# Subtest: anonymous gift: stored encrypted, no name at all, box design saved, count goes up
+ok 14 - anonymous gift: stored encrypted, no name at all, box design saved, count goes up
+  ---
+  duration_ms: 26.218371
+  type: 'test'
+  ...
+# Subtest: signed gift: the name is stored encrypted and bound to this gift
+ok 15 - signed gift: the name is stored encrypted and bound to this gift
+  ---
+  duration_ms: 11.991636
+  type: 'test'
+  ...
+# Subtest: signed without a name is refused; a missing sender choice is refused
+ok 16 - signed without a name is refused; a missing sender choice is refused
+  ---
+  duration_ms: 22.99376
+  type: 'test'
+  ...
+# Subtest: extra fields cannot change anonymity, target tree, status, id or reveal state
+ok 17 - extra fields cannot change anonymity, target tree, status, id or reveal state
+  ---
+  duration_ms: 22.452454
+  type: 'test'
+  ...
+# Subtest: validation: message length, enums, unknown trees
+ok 18 - validation: message length, enums, unknown trees
+  ---
+  duration_ms: 59.171496
+  type: 'test'
+  ...
+# Subtest: an invalid enum on a re-shown form never breaks the page
+ok 19 - an invalid enum on a re-shown form never breaks the page
+  ---
+  duration_ms: 6.824596
+  type: 'test'
+  ...
+# Subtest: HTML in a message is never executed: it is stored as text
+ok 20 - HTML in a message is never executed: it is stored as text
+  ---
+  duration_ms: 12.823342
+  type: 'test'
+  ...
+# Subtest: duplicates: the same submission twice stores one gift
+ok 21 - duplicates: the same submission twice stores one gift
+  ---
+  duration_ms: 15.933441
+  type: 'test'
+  ...
+# Subtest: duplicates: the same text again from the same network within 24h is stored once, answered the same way
+ok 22 - duplicates: the same text again from the same network within 24h is stored once, answered the same way
+  ---
+  duration_ms: 24.128793
+  type: 'test'
+  ...
+# Subtest: concurrent identical submissions still store one gift
+ok 23 - concurrent identical submissions still store one gift
+  ---
+  duration_ms: 26.092793
+  type: 'test'
+  ...
+# Subtest: oversized and malformed payloads are refused before any work
+ok 24 - oversized and malformed payloads are refused before any work
+  ---
+  duration_ms: 14.755857
+  type: 'test'
+  ...
+# Subtest: JSON clients get the same rules and a JSON answer
+ok 25 - JSON clients get the same rules and a JSON answer
+  ---
+  duration_ms: 13.924534
+  type: 'test'
+  ...
+# Subtest: CSRF and form-token rules apply to gifts
+ok 26 - CSRF and form-token rules apply to gifts
+  ---
+  duration_ms: 14.218209
+  type: 'test'
+  ...
+# Subtest: rate limit: over 20 gifts per network in 10 minutes needs a solved challenge; over 120 is refused (429)
+ok 27 - rate limit: over 20 gifts per network in 10 minutes needs a solved challenge; over 120 is refused (429)
+  ---
+  duration_ms: 939.966453
+  type: 'test'
+  ...
+# Subtest: rate limit: IPv6 addresses in the same /64 share a budget
+ok 28 - rate limit: IPv6 addresses in the same /64 share a budget
+  ---
+  duration_ms: 167.007025
+  type: 'test'
+  ...
+# Subtest: P3-03: many people sending the same popular message are never refused
+ok 29 - P3-03: many people sending the same popular message are never refused
+  ---
+  duration_ms: 316.414014
+  type: 'test'
+  ...
+# Subtest: a suspended tree looks like a missing one
+ok 30 - a suspended tree looks like a missing one
+  ---
+  duration_ms: 17.161328
+  type: 'test'
+  ...
+# Subtest: at the reveal moment gifts close (server clock, owner timezone)
+ok 31 - at the reveal moment gifts close (server clock, owner timezone)
+  ---
+  duration_ms: 36.662992
+  type: 'test'
+  ...
+# Subtest: visitors never receive messages, sender names, keys or internal ids (HTML, JSON, SVG)
+ok 32 - visitors never receive messages, sender names, keys or internal ids (HTML, JSON, SVG)
+  ---
+  duration_ms: 326.860467
+  type: 'test'
+  ...
+# Subtest: the public JSON is an exact allowlist: tree look, count, box designs and times only
+ok 33 - the public JSON is an exact allowlist: tree look, count, box designs and times only
+  ---
+  duration_ms: 5.550889
+  type: 'test'
+  ...
+# Subtest: the tree page renders boxes without fetching or embedding any gift content
+ok 34 - the tree page renders boxes without fetching or embedding any gift content
+  ---
+  duration_ms: 8.76466
+  type: 'test'
+  ...
+# Subtest: the owner cannot read gifts before Christmas either (no page or API returns them)
+ok 35 - the owner cannot read gifts before Christmas either (no page or API returns them)
+  ---
+  duration_ms: 29.846387
+  type: 'test'
+  ...
+# Subtest: after the reveal moment, public pages still never show gift content
+ok 36 - after the reveal moment, public pages still never show gift content
+  ---
+  duration_ms: 38.187101
+  type: 'test'
+  ...
+# Subtest: at rest: messages and names exist only as ciphertext in the database
+ok 37 - at rest: messages and names exist only as ciphertext in the database
+  ---
+  duration_ms: 1.540762
+  type: 'test'
+  ...
+# Subtest: the app database role cannot read ciphertext columns directly
+ok 38 - the app database role cannot read ciphertext columns directly
+  ---
+  duration_ms: 10.357094
+  type: 'test'
+  ...
+# Subtest: logs from creating and gifting contain no message, name, key or raw IP
+ok 39 - logs from creating and gifting contain no message, name, key or raw IP
+  ---
+  duration_ms: 0.410516
+  type: 'test'
+  ...
+# Subtest: the public link is not a credential: without the owner cookie there is no control
+ok 40 - the public link is not a credential: without the owner cookie there is no control
+  ---
+  duration_ms: 18.89189
+  type: 'test'
+  ...
+# Subtest: forged or stolen-looking cookies do not work
+ok 41 - forged or stolen-looking cookies do not work
+  ---
+  duration_ms: 7.220304
+  type: 'test'
+  ...
+# Subtest: owner customisation persists and is scoped to the owner's own tree only
+ok 42 - owner customisation persists and is scoped to the owner's own tree only
+  ---
+  duration_ms: 28.207863
+  type: 'test'
+  ...
+# Subtest: timezone is locked once gifts exist (server and database enforce it)
+ok 43 - timezone is locked once gifts exist (server and database enforce it)
+  ---
+  duration_ms: 6.894627
+  type: 'test'
+  ...
+# Subtest: recovery: the key restores ownership on a new device; wrong keys and floods are refused
+ok 44 - recovery: the key restores ownership on a new device; wrong keys and floods are refused
+  ---
+  duration_ms: 65.13981
+  type: 'test'
+  ...
+# Subtest: a new recovery key revokes the old key and every other device
+ok 45 - a new recovery key revokes the old key and every other device
+  ---
+  duration_ms: 28.700597
+  type: 'test'
+  ...
+# Subtest: key confirmation is recorded only for the owner
+ok 46 - key confirmation is recorded only for the owner
+  ---
+  duration_ms: 7.670294
+  type: 'test'
+  ...
+# Subtest: sign out ends the session in the database, not just in the browser
+ok 47 - sign out ends the session in the database, not just in the browser
+  ---
+  duration_ms: 16.859273
+  type: 'test'
+  ...
+# Subtest: delete removes the tree and every gift, and needs explicit confirmation
+ok 48 - delete removes the tree and every gift, and needs explicit confirmation
+  ---
+  duration_ms: 48.867305
+  type: 'test'
+  ...
+# Subtest: missing-tree probing is rate-limited (slug scanning)
+ok 49 - missing-tree probing is rate-limited (slug scanning)
+  ---
+  duration_ms: 479.136509
+  type: 'test'
+  ...
+# Subtest: security headers on pages, JSON and errors
+ok 50 - security headers on pages, JSON and errors
+  ---
+  duration_ms: 20.031236
+  type: 'test'
+  ...
+# Subtest: https origin: __Host- session cookie with Secure, HSTS and upgrade-insecure-requests
+ok 51 - https origin: __Host- session cookie with Secure, HSTS and upgrade-insecure-requests
+  ---
+  duration_ms: 236.587261
+  type: 'test'
+  ...
+# Subtest: the Origin must match the configured https origin exactly
+ok 52 - the Origin must match the configured https origin exactly
+  ---
+  duration_ms: 5.630531
+  type: 'test'
+  ...
+# Subtest: static assets exist and are cached; social images are real JPEGs
+ok 53 - static assets exist and are cached; social images are real JPEGs
+  ---
+  duration_ms: 33.111351
+  type: 'test'
+  ...
+# Subtest: unauthenticated and public users get no admin data and can take no admin action
+ok 54 - unauthenticated and public users get no admin data and can take no admin action
+  ---
+  duration_ms: 314.575075
+  type: 'test'
+  ...
+# Subtest: an owner cannot become an admin: owner cookies and owner tokens grant nothing
+ok 55 - an owner cannot become an admin: owner cookies and owner tokens grant nothing
+  ---
+  duration_ms: 78.583951
+  type: 'test'
+  ...
+# Subtest: login: password and current TOTP code; cookie is HttpOnly, SameSite=Strict, 8 hours; audited
+ok 56 - login: password and current TOTP code; cookie is HttpOnly, SameSite=Strict, 8 hours; audited
+  ---
+  duration_ms: 58.6287
+  type: 'test'
+  ...
+# Subtest: login failures look identical; unknown users are not recorded; codes cannot be replayed
+ok 57 - login failures look identical; unknown users are not recorded; codes cannot be replayed
+  ---
+  duration_ms: 1895.309922
+  type: 'test'
+  ...
+# Subtest: login limits: 5 per 15 minutes per network, 10 per hour per username across networks
+ok 58 - login limits: 5 per 15 minutes per network, 10 per hour per username across networks
+  ---
+  duration_ms: 784.909332
+  type: 'test'
+  ...
+# Subtest: admin sessions: one at a time, 30 minutes idle, 8 hours at most, sign-out revokes in the database
+ok 59 - admin sessions: one at a time, 30 minutes idle, 8 hours at most, sign-out revokes in the database
+  ---
+  duration_ms: 385.318544
+  type: 'test'
+  ...
+# Subtest: tree moderation: report, suspend (public 404, owner notice), restore, delete only with confirmation; all audited
+ok 60 - tree moderation: report, suspend (public 404, owner notice), restore, delete only with confirmation; all audited
+  ---
+  duration_ms: 1297.947278
+  type: 'test'
+  ...
+# Subtest: gift moderation: messages readable only while a report is open, every view audited, anonymous stays anonymous
+ok 61 - gift moderation: messages readable only while a report is open, every view audited, anonymous stays anonymous
+  ---
+  duration_ms: 119.460092
+  type: 'test'
+  ...
+# Subtest: audit log: append-only for everyone, invisible to the app role, shown to admins
+ok 62 - audit log: append-only for everyone, invisible to the app role, shown to admins
+  ---
+  duration_ms: 66.708028
+  type: 'test'
+  ...
+# Subtest: admin writes are budgeted (120 per 10 minutes per admin)
+ok 63 - admin writes are budgeted (120 per 10 minutes per admin)
+  ---
+  duration_ms: 625.03922
+  type: 'test'
+  ...
+# Subtest: inventory: every route in the code is in the reviewed list, and nothing else exists
+ok 64 - inventory: every route in the code is in the reviewed list, and nothing else exists
+  ---
+  duration_ms: 321.145792
+  type: 'test'
+  ...
+# Subtest: inventory: what an anonymous visitor gets from every route (no 5xx, no data behind a role)
+ok 65 - inventory: what an anonymous visitor gets from every route (no 5xx, no data behind a role)
+  ---
+  duration_ms: 965.206852
+  type: 'test'
+  ...
+# Subtest: HTTP methods: PUT, PATCH, DELETE and TRACE do nothing anywhere
+ok 66 - HTTP methods: PUT, PATCH, DELETE and TRACE do nothing anywhere
+  ---
+  duration_ms: 279.864215
+  type: 'test'
+  ...
+# Subtest: CSRF: every state-changing route refuses cross-site requests and missing tokens, even with a valid session
+ok 67 - CSRF: every state-changing route refuses cross-site requests and missing tokens, even with a valid session
+  ---
+  duration_ms: 161.820359
+  type: 'test'
+  ...
+# Subtest: P3-10: malformed URLs and bodies are client errors (400/413/422), never 500
+ok 68 - P3-10: malformed URLs and bodies are client errors (400/413/422), never 500
+  ---
+  duration_ms: 42.309007
+  type: 'test'
+  ...
+# Subtest: injection: SQL and HTML payloads in every parameter are inert
+ok 69 - injection: SQL and HTML payloads in every parameter are inert
+  ---
+  duration_ms: 217.170403
+  type: 'test'
+  ...
+# Subtest: no open redirects, SSRF or unsafe deserialisation
+ok 70 - no open redirects, SSRF or unsafe deserialisation
+  ---
+  duration_ms: 23.070854
+  type: 'test'
+  ...
+# Subtest: error responses carry no internals (stack traces, SQL, paths)
+ok 71 - error responses carry no internals (stack traces, SQL, paths)
+  ---
+  duration_ms: 13.240813
+  type: 'test'
+  ...
+# Subtest: admin and cron pages are not exposed to search engines
+ok 72 - admin and cron pages are not exposed to search engines
+  ---
+  duration_ms: 16.954764
+  type: 'test'
+  ...
+# Subtest: reports: visitors see the link, the owner does not; the form is private and unindexed
+ok 73 - reports: visitors see the link, the owner does not; the form is private and unindexed
+  ---
+  duration_ms: 313.487215
+  type: 'test'
+  ...
+# Subtest: reports: stored with a keyed network code; repeats and honeypots get the same answer and change nothing
+ok 74 - reports: stored with a keyed network code; repeats and honeypots get the same answer and change nothing
+  ---
+  duration_ms: 34.824054
+  type: 'test'
+  ...
+# Subtest: reports: validation, forged forms, limits, and missing or suspended trees
+ok 75 - reports: validation, forged forms, limits, and missing or suspended trees
+  ---
+  duration_ms: 140.204946
+  type: 'test'
+  ...
+# Subtest: cron purge: absent without a secret; with one, only the exact bearer token runs it
+ok 76 - cron purge: absent without a secret; with one, only the exact bearer token runs it
+  ---
+  duration_ms: 43.883253
+  type: 'test'
+  ...
+# Subtest: bot signals: three from one network make it solve challenges for the hour; other networks are unaffected
+ok 77 - bot signals: three from one network make it solve challenges for the hour; other networks are unaffected
+  ---
+  duration_ms: 118.862645
+  type: 'test'
+  ...
+# Subtest: a solved challenge works once: the same token and nonce cannot be replayed
+ok 78 - a solved challenge works once: the same token and nonce cannot be replayed
+  ---
+  duration_ms: 35.141883
+  type: 'test'
+  ...
+# Subtest: the gift and create forms carry the puzzle settings and the solver scripts
+ok 79 - the gift and create forms carry the puzzle settings and the solver scripts
+  ---
+  duration_ms: 28.232343
+  type: 'test'
+  ...
+# Subtest: P3-11: two migration runs at once apply each migration exactly once
+ok 80 - P3-11: two migration runs at once apply each migration exactly once
+  ---
+  duration_ms: 119.488369
+  type: 'test'
+  ...
+# Subtest: P3-12: check-prod-db passes on a correctly migrated database and catches the test clock
+ok 81 - P3-12: check-prod-db passes on a correctly migrated database and catches the test clock
+  ---
+  duration_ms: 139.86667
+  type: 'test'
+  ...
+# Subtest: P3-12: check-prod-db fails on weakened grants, disabled RLS, public functions and missing TLS
+ok 82 - P3-12: check-prod-db fails on weakened grants, disabled RLS, public functions and missing TLS
+  ---
+  duration_ms: 130.150481
+  type: 'test'
+  ...
+# Subtest: moderator CLI: create (no built-in credentials), sign in with the new authenticator, list, disable
+ok 83 - moderator CLI: create (no built-in credentials), sign in with the new authenticator, list, disable
+  ---
+  duration_ms: 1565.416695
+  type: 'test'
+  ...
+# Subtest: moderator CLI refuses database URLs that carry TLS settings
+ok 84 - moderator CLI refuses database URLs that carry TLS settings
+  ---
+  duration_ms: 88.807419
+  type: 'test'
+  ...
+# Subtest: missing session: every owner action is refused (401) and nothing changes
+ok 85 - missing session: every owner action is refused (401) and nothing changes
+  ---
+  duration_ms: 240.421725
+  type: 'test'
+  ...
+# Subtest: invalid session cookies (forged, malformed, oversized, injected) are refused
+ok 86 - invalid session cookies (forged, malformed, oversized, injected) are refused
+  ---
+  duration_ms: 45.824591
+  type: 'test'
+  ...
+# Subtest: expired session: refused once its time has passed (database clock)
+ok 87 - expired session: refused once its time has passed (database clock)
+  ---
+  duration_ms: 33.400541
+  type: 'test'
+  ...
+# Subtest: session cookie: HttpOnly, SameSite=Lax, Path=/, 60 days; a new token after recovery (no fixation)
+ok 88 - session cookie: HttpOnly, SameSite=Lax, Path=/, 60 days; a new token after recovery (no fixation)
+  ---
+  duration_ms: 25.660653
+  type: 'test'
+  ...
+# Subtest: cross-tree: one owner cannot act on another tree, whatever ids they send
+ok 89 - cross-tree: one owner cannot act on another tree, whatever ids they send
+  ---
+  duration_ms: 41.939086
+  type: 'test'
+  ...
+# Subtest: pause gifts: the public page says so, new gifts are refused at every layer, resume restores them
+ok 90 - pause gifts: the public page says so, new gifts are refused at every layer, resume restores them
+  ---
+  duration_ms: 176.472417
+  type: 'test'
+  ...
+# Subtest: sign out everywhere ends every device, this one included, and is recorded
+ok 91 - sign out everywhere ends every device, this one included, and is recorded
+  ---
+  duration_ms: 56.207141
+  type: 'test'
+  ...
+# Subtest: P3-08: once the key is confirmed, replacing it needs the current key; wrong guesses are limited
+ok 92 - P3-08: once the key is confirmed, replacing it needs the current key; wrong guesses are limited
+  ---
+  duration_ms: 160.379125
+  type: 'test'
+  ...
+# Subtest: P3-08: key replacements are capped at 5 per day per tree; wrong guesses do not use that budget
+ok 93 - P3-08: key replacements are capped at 5 per day per tree; wrong guesses do not use that budget
+  ---
+  duration_ms: 50.844475
+  type: 'test'
+  ...
+# Subtest: recovery has no oracle: malformed and wrong keys get the same answer; floods are refused even for the right key
+ok 94 - recovery has no oracle: malformed and wrong keys get the same answer; floods are refused even for the right key
+  ---
+  duration_ms: 53.819914
+  type: 'test'
+  ...
+# Subtest: owner writes are budgeted per session (60 per 10 minutes)
+ok 95 - owner writes are budgeted per session (60 per 10 minutes)
+  ---
+  duration_ms: 285.235229
+  type: 'test'
+  ...
+# Subtest: a suspended tree: hidden from visitors, the owner sees a notice and keeps control
+ok 96 - a suspended tree: hidden from visitors, the owner sees a notice and keeps control
+  ---
+  duration_ms: 43.81386
+  type: 'test'
+  ...
+# Subtest: before the reveal: no page, API or owner reader returns gift content, to anyone
+ok 97 - before the reveal: no page, API or owner reader returns gift content, to anyone
+  ---
+  duration_ms: 506.213555
+  type: 'test'
+  ...
+# Subtest: after the reveal: each owner reads only their own tree, decrypted; anonymous gifts carry no sender
+ok 98 - after the reveal: each owner reads only their own tree, decrypted; anonymous gifts carry no sender
+  ---
+  duration_ms: 17.254526
+  type: 'test'
+  ...
+# Subtest: manipulated identities fail closed: another tree id cannot decrypt, a forged session reads nothing
+ok 99 - manipulated identities fail closed: another tree id cannot decrypt, a forged session reads nothing
+  ---
+  duration_ms: 5.707844
+  type: 'test'
+  ...
+# Subtest: reveal is per owner timezone, from the database clock (Addis opens, Pago Pago still sealed)
+ok 100 - reveal is per owner timezone, from the database clock (Addis opens, Pago Pago still sealed)
+  ---
+  duration_ms: 9.497162
+  type: 'test'
+  ...
+# Subtest: midnight on 25 December in zones with daylight saving, half-hours and +14
+ok 101 - midnight on 25 December in zones with daylight saving, half-hours and +14
+  ---
+  duration_ms: 98.470612
+  type: 'test'
+  ...
+# Subtest: anonymous senders at every layer: no name stored, network only as a keyed code, nothing in logs
+ok 102 - anonymous senders at every layer: no name stored, network only as a keyed code, nothing in logs
+  ---
+  duration_ms: 10.665394
+  type: 'test'
+  ...
+# Subtest: the app role cannot read reports, events, admin data or rate limits directly
+ok 103 - the app role cannot read reports, events, admin data or rate limits directly
+  ---
+  duration_ms: 13.913982
+  type: 'test'
+  ...
+# Subtest: cached responses: private pages are never stored, public pages never shared-cached with private data
+ok 104 - cached responses: private pages are never stored, public pages never shared-cached with private data
+  ---
+  duration_ms: 76.590076
+  type: 'test'
+  ...
+# Subtest: background jobs reveal nothing: the purge returns counts only
+ok 105 - background jobs reveal nothing: the purge returns counts only
+  ---
+  duration_ms: 2.843412
+  type: 'test'
+  ...
+# Subtest: database rules (migration 0001, as utt_app)
+    # Subtest: C01 every allowlisted zone yields a reveal inside the CHECK bounds
+    ok 1 - C01 every allowlisted zone yields a reveal inside the CHECK bounds
+      ---
+      duration_ms: 25.434744
+      type: 'test'
+      ...
+    # Subtest: C02 POSIX and abbreviation strings are not allowlisted
+    ok 2 - C02 POSIX and abbreviation strings are not allowlisted
+      ---
+      duration_ms: 2.491379
+      type: 'test'
+      ...
+    # Subtest: C03/C04 reveal_at is midnight on 25 Dec in the owner timezone
+    ok 3 - C03/C04 reveal_at is midnight on 25 Dec in the owner timezone
+      ---
+      duration_ms: 0.452773
+      type: 'test'
+      ...
+    # Subtest: C05 a POSIX timezone is rejected on insert
+    ok 4 - C05 a POSIX timezone is rejected on insert
+      ---
+      duration_ms: 2.504495
+      type: 'test'
+      ...
+    # Subtest: C06 the app role cannot write reveal_at (insert or update)
+    ok 5 - C06 the app role cannot write reveal_at (insert or update)
+      ---
+      duration_ms: 3.392728
+      type: 'test'
+      ...
+    # Subtest: C07 the app role cannot read owner_key_hash or key_confirmed_at
+    ok 6 - C07 the app role cannot read owner_key_hash or key_confirmed_at
+      ---
+      duration_ms: 1.566208
+      type: 'test'
+      ...
+    # Subtest: the app role cannot UPDATE or DELETE trees or gifts directly
+    ok 7 - the app role cannot UPDATE or DELETE trees or gifts directly
+      ---
+      duration_ms: 2.943412
+      type: 'test'
+      ...
+    # Subtest: the app role cannot read or modify sessions or rate limits directly
+    ok 8 - the app role cannot read or modify sessions or rate limits directly
+      ---
+      duration_ms: 2.428349
+      type: 'test'
+      ...
+    # Subtest: C08 an anonymous gift can never carry a sender name; a signed one must
+    ok 9 - C08 an anonymous gift can never carry a sender name; a signed one must
+      ---
+      duration_ms: 3.499561
+      type: 'test'
+      ...
+    # Subtest: C09 the same idempotency key stores one gift
+    ok 10 - C09 the same idempotency key stores one gift
+      ---
+      duration_ms: 3.434432
+      type: 'test'
+      ...
+    # Subtest: C10-C12 the app role cannot read message, sender, anonymity or category
+    ok 11 - C10-C12 the app role cannot read message, sender, anonymity or category
+      ---
+      duration_ms: 3.56359
+      type: 'test'
+      ...
+    # Subtest: C13 the timezone locks once gifts exist
+    ok 12 - C13 the timezone locks once gifts exist
+      ---
+      duration_ms: 2.174408
+      type: 'test'
+      ...
+    # Subtest: owner_update_tree changes only the session tree, and validates enums
+    ok 13 - owner_update_tree changes only the session tree, and validates enums
+      ---
+      duration_ms: 5.499236
+      type: 'test'
+      ...
+    # Subtest: owner_session resolves only valid sessions
+    ok 14 - owner_session resolves only valid sessions
+      ---
+      duration_ms: 2.521867
+      type: 'test'
+      ...
+    # Subtest: session expiry is capped at 60 days
+    ok 15 - session expiry is capped at 60 days
+      ---
+      duration_ms: 1.878451
+      type: 'test'
+      ...
+    # Subtest: C14 sealed: nothing comes out on 17 Dec
+    ok 16 - C14 sealed: nothing comes out on 17 Dec
+      ---
+      duration_ms: 1.925953
+      type: 'test'
+      ...
+    # Subtest: C15/C16 sealed one second before Addis midnight, and gifts still accepted
+    ok 17 - C15/C16 sealed one second before Addis midnight, and gifts still accepted
+      ---
+      duration_ms: 3.34959
+      type: 'test'
+      ...
+    # Subtest: C17-C20 opens at Addis midnight, own tree only, anonymous gifts have no sender
+    ok 18 - C17-C20 opens at Addis midnight, own tree only, anonymous gifts have no sender
+      ---
+      duration_ms: 6.96399
+      type: 'test'
+      ...
+    # Subtest: C21 gifts are refused from the reveal moment
+    ok 19 - C21 gifts are refused from the reveal moment
+      ---
+      duration_ms: 1.092002
+      type: 'test'
+      ...
+    # Subtest: suspended trees refuse gifts
+    ok 20 - suspended trees refuse gifts
+      ---
+      duration_ms: 4.47078
+      type: 'test'
+      ...
+    # Subtest: C22 sign-out revokes the session
+    ok 21 - C22 sign-out revokes the session
+      ---
+      duration_ms: 3.491434
+      type: 'test'
+      ...
+    # Subtest: C23/C24 recovery: correct key hash starts a session, wrong one does not
+    ok 22 - C23/C24 recovery: correct key hash starts a session, wrong one does not
+      ---
+      duration_ms: 2.40067
+      type: 'test'
+      ...
+    # Subtest: key rotation: old key stops working, other sessions are revoked, caller stays
+    ok 23 - key rotation: old key stops working, other sessions are revoked, caller stays
+      ---
+      duration_ms: 6.933204
+      type: 'test'
+      ...
+    # Subtest: confirm key saved flips only the session tree
+    ok 24 - confirm key saved flips only the session tree
+      ---
+      duration_ms: 2.081615
+      type: 'test'
+      ...
+    # Subtest: C25 rate limits: counted and peeked windows, batched (apply_rate_limits)
+    ok 25 - C25 rate limits: counted and peeked windows, batched (apply_rate_limits)
+      ---
+      duration_ms: 7.085091
+      type: 'test'
+      ...
+    # Subtest: delete tree cascades to gifts and sessions; only via the session
+    ok 26 - delete tree cascades to gifts and sessions; only via the session
+      ---
+      duration_ms: 3.949428
+      type: 'test'
+      ...
+    # Subtest: Supabase-style API roles get nothing (simulated anon role)
+    ok 27 - Supabase-style API roles get nothing (simulated anon role)
+      ---
+      duration_ms: 8.223148
+      type: 'test'
+      ...
+    1..27
+ok 106 - database rules (migration 0001, as utt_app)
+  ---
+  duration_ms: 247.464805
+  type: 'suite'
+  ...
+# Subtest: mutation checks: the tests above fail when a rule is removed
+    # Subtest: M1 granting message_enc to the app role makes it readable
+    ok 1 - M1 granting message_enc to the app role makes it readable
+      ---
+      duration_ms: 134.1778
+      type: 'test'
+      ...
+    # Subtest: M2 removing the timezone allowlist check lets XXX-20 through (caught by CHECK bounds)
+    ok 2 - M2 removing the timezone allowlist check lets XXX-20 through (caught by CHECK bounds)
+      ---
+      duration_ms: 138.543901
+      type: 'test'
+      ...
+    # Subtest: M3 dropping the anonymity CHECK lets a named anonymous gift in
+    ok 3 - M3 dropping the anonymity CHECK lets a named anonymous gift in
+      ---
+      duration_ms: 122.240415
+      type: 'test'
+      ...
+    # Subtest: M4 removing the reveal condition lets sealed gifts out early
+    ok 4 - M4 removing the reveal condition lets sealed gifts out early
+      ---
+      duration_ms: 133.774344
+      type: 'test'
+      ...
+    1..4
+ok 107 - mutation checks: the tests above fail when a rule is removed
+  ---
+  duration_ms: 529.262742
+  type: 'suite'
+  ...
+# Subtest: database rules (migration 0002, as utt_app)
+    # Subtest: pause: a paused tree refuses gifts in the database itself; resuming accepts again
+    ok 1 - pause: a paused tree refuses gifts in the database itself; resuming accepts again
+      ---
+      duration_ms: 15.631621
+      type: 'test'
+      ...
+    # Subtest: pause: another owner, a stranger or a revoked session cannot pause a tree
+    ok 2 - pause: another owner, a stranger or a revoked session cannot pause a tree
+      ---
+      duration_ms: 11.085432
+      type: 'test'
+      ...
+    # Subtest: gifts are immutable: content, anonymity, tree and design cannot change, even for the table owner
+    ok 3 - gifts are immutable: content, anonymity, tree and design cannot change, even for the table owner
+      ---
+      duration_ms: 15.249455
+      type: 'test'
+      ...
+    # Subtest: replace key: free before the key is confirmed; afterwards the current key is required
+    ok 4 - replace key: free before the key is confirmed; afterwards the current key is required
+      ---
+      duration_ms: 14.011945
+      type: 'test'
+      ...
+    # Subtest: sign out everywhere ends every session of the tree, the caller included, and nothing else
+    ok 5 - sign out everywhere ends every session of the tree, the caller included, and nothing else
+      ---
+      duration_ms: 10.775266
+      type: 'test'
+      ...
+    # Subtest: security events: recorded by the database, visible only to that tree's owner, no secrets
+    ok 6 - security events: recorded by the database, visible only to that tree's owner, no secrets
+      ---
+      duration_ms: 17.039847
+      type: 'test'
+      ...
+    # Subtest: tree reports: active trees only, one open report per reporter network, no direct table access
+    ok 7 - tree reports: active trees only, one open report per reporter network, no direct table access
+      ---
+      duration_ms: 10.422908
+      type: 'test'
+      ...
+    # Subtest: gift reports: only the owner, only their own gift, only after the reveal
+    ok 8 - gift reports: only the owner, only their own gift, only after the reveal
+      ---
+      duration_ms: 14.22288
+      type: 'test'
+      ...
+    # Subtest: proof-of-work challenges are single-use and expire
+    ok 9 - proof-of-work challenges are single-use and expire
+      ---
+      duration_ms: 2.862875
+      type: 'test'
+      ...
+    # Subtest: administrators
+        # Subtest: the app role cannot create admins, read admin tables or call CLI-only functions
+        ok 1 - the app role cannot create admins, read admin tables or call CLI-only functions
+          ---
+          duration_ms: 4.370449
+          type: 'test'
+          ...
+        # Subtest: login material exists only for real usernames; disabled admins are flagged
+        ok 2 - login material exists only for real usernames; disabled admins are flagged
+          ---
+          duration_ms: 1.784977
+          type: 'test'
+          ...
+        # Subtest: a TOTP time step can be used once; disabled admins cannot start sessions
+        ok 3 - a TOTP time step can be used once; disabled admins cannot start sessions
+          ---
+          duration_ms: 5.737918
+          type: 'test'
+          ...
+        # Subtest: owner sessions, forged tokens and nothing at all get no admin answer
+        ok 4 - owner sessions, forged tokens and nothing at all get no admin answer
+          ---
+          duration_ms: 15.027657
+          type: 'test'
+          ...
+        # Subtest: the queue lists open reports without message text
+        ok 5 - the queue lists open reports without message text
+          ---
+          duration_ms: 4.144234
+          type: 'test'
+          ...
+        # Subtest: a reported gift can be read only while its report is open, and every read is audited
+        ok 6 - a reported gift can be read only while its report is open, and every read is audited
+          ---
+          duration_ms: 4.578336
+          type: 'test'
+          ...
+        # Subtest: remove / restore / dismiss a reported gift; actions are audited and the owner sees a removal event
+        ok 7 - remove / restore / dismiss a reported gift; actions are audited and the owner sees a removal event
+          ---
+          duration_ms: 8.034715
+          type: 'test'
+          ...
+        # Subtest: suspend closes the tree and its reports; delete needs the slug typed again; all audited
+        ok 8 - suspend closes the tree and its reports; delete needs the slug typed again; all audited
+          ---
+          duration_ms: 14.695055
+          type: 'test'
+          ...
+        # Subtest: admin sessions end after 30 idle minutes and after 8 hours at most; sign-out is audited
+        ok 9 - admin sessions end after 30 idle minutes and after 8 hours at most; sign-out is audited
+          ---
+          duration_ms: 32.435213
+          type: 'test'
+          ...
+        # Subtest: the audit log is append-only: no UPDATE, DELETE or TRUNCATE, not even for the table owner
+        ok 10 - the audit log is append-only: no UPDATE, DELETE or TRUNCATE, not even for the table owner
+          ---
+          duration_ms: 7.320435
+          type: 'test'
+          ...
+        1..10
+    ok 10 - administrators
+      ---
+      duration_ms: 112.488209
+      type: 'suite'
+      ...
+    # Subtest: purge: each kind of data goes at its deadline, not before
+    ok 11 - purge: each kind of data goes at its deadline, not before
+      ---
+      duration_ms: 28.20237
+      type: 'test'
+      ...
+    # Subtest: nothing in utt is executable by PUBLIC; new tables grant the app role nothing directly
+    ok 12 - nothing in utt is executable by PUBLIC; new tables grant the app role nothing directly
+      ---
+      duration_ms: 9.322996
+      type: 'test'
+      ...
+    1..12
+ok 108 - database rules (migration 0002, as utt_app)
+  ---
+  duration_ms: 390.274809
+  type: 'suite'
+  ...
+# Subtest: vercel.json: daily purge cron, and security headers on static files (P3-19)
+ok 109 - vercel.json: daily purge cron, and security headers on static files (P3-19)
+  ---
+  duration_ms: 2.409033
+  type: 'test'
+  ...
+# Subtest: .vercelignore keeps secrets, tests, docs and tooling out of the deployment
+ok 110 - .vercelignore keeps secrets, tests, docs and tooling out of the deployment
+  ---
+  duration_ms: 0.287986
+  type: 'test'
+  ...
+# Subtest: robots.txt keeps private and moderation pages out of search engines
+ok 111 - robots.txt keeps private and moderation pages out of search engines
+  ---
+  duration_ms: 0.44246
+  type: 'test'
+  ...
+# Subtest: P3-14: CI actions are pinned to full commit SHAs
+ok 112 - P3-14: CI actions are pinned to full commit SHAs
+  ---
+  duration_ms: 0.477504
+  type: 'test'
+  ...
+# Subtest: .env.example documents every Phase 3 setting with no values for secrets
+ok 113 - .env.example documents every Phase 3 setting with no values for secrets
+  ---
+  duration_ms: 0.695035
+  type: 'test'
+  ...
+# Subtest: dependencies stay pinned to exact versions with integrity hashes
+ok 114 - dependencies stay pinned to exact versions with integrity hashes
+  ---
+  duration_ms: 1.268598
+  type: 'test'
+  ...
+# Subtest: templates: unescaped output (<%-) is only used for includes and server-built SVG
+ok 115 - templates: unescaped output (<%-) is only used for includes and server-built SVG
+  ---
+  duration_ms: 3.565673
+  type: 'test'
+  ...
+# Subtest: templates: no inline styles or inline scripts (the CSP forbids them)
+ok 116 - templates: no inline styles or inline scripts (the CSP forbids them)
+  ---
+  duration_ms: 2.059292
+  type: 'test'
+  ...
+# Subtest: browser code never builds HTML from strings or evaluates code
+ok 117 - browser code never builds HTML from strings or evaluates code
+  ---
+  duration_ms: 1.514224
+  type: 'test'
+  ...
+# Subtest: SQL: queries are parameterised (no interpolation except fixed column lists)
+ok 118 - SQL: queries are parameterised (no interpolation except fixed column lists)
+  ---
+  duration_ms: 1.339322
+  type: 'test'
+  ...
+# Subtest: the option lists match the database CHECK constraints exactly
+ok 119 - the option lists match the database CHECK constraints exactly
+  ---
+  duration_ms: 1.164199
+  type: 'test'
+  ...
+# Subtest: no secrets are committed: .env is ignored and the example has no values
+ok 120 - no secrets are committed: .env is ignored and the example has no values
+  ---
+  duration_ms: 0.266148
+  type: 'test'
+  ...
+# Subtest: valid development config loads
+ok 121 - valid development config loads
+  ---
+  duration_ms: 1.678566
+  type: 'test'
+  ...
+# Subtest: missing or weak secrets are refused, and errors never echo values
+ok 122 - missing or weak secrets are refused, and errors never echo values
+  ---
+  duration_ms: 1.176351
+  type: 'test'
+  ...
+# Subtest: production requires https, client IP header, legal contact, cron secret and TLS to the database
+ok 123 - production requires https, client IP header, legal contact, cron secret and TLS to the database
+  ---
+  duration_ms: 0.722583
+  type: 'test'
+  ...
+# Subtest: APP_ORIGIN must be a bare origin
+ok 124 - APP_ORIGIN must be a bare origin
+  ---
+  duration_ms: 0.283979
+  type: 'test'
+  ...
+# Subtest: slugs: 12 Crockford characters, no collisions in 20k draws
+ok 125 - slugs: 12 Crockford characters, no collisions in 20k draws
+  ---
+  duration_ms: 24.014762
+  type: 'test'
+  ...
+# Subtest: slugs: every alphabet character appears (not predictable or biased to a subset)
+ok 126 - slugs: every alphabet character appears (not predictable or biased to a subset)
+  ---
+  duration_ms: 6.118757
+  type: 'test'
+  ...
+# Subtest: recovery keys: 160 bits, display form round-trips, typos normalised
+ok 127 - recovery keys: 160 bits, display form round-trips, typos normalised
+  ---
+  duration_ms: 0.388519
+  type: 'test'
+  ...
+# Subtest: owner key hash depends on the server pepper
+ok 128 - owner key hash depends on the server pepper
+  ---
+  duration_ms: 1.148318
+  type: 'test'
+  ...
+# Subtest: form tokens: purpose, scope, age and signature are all enforced
+ok 129 - form tokens: purpose, scope, age and signature are all enforced
+  ---
+  duration_ms: 0.981212
+  type: 'test'
+  ...
+# Subtest: message encryption: AES-256-GCM round trip, bound to tree, gift and field
+ok 130 - message encryption: AES-256-GCM round trip, bound to tree, gift and field
+  ---
+  duration_ms: 0.983231
+  type: 'test'
+  ...
+# Subtest: TOTP: RFC 6238 SHA-1 test vectors (last 6 digits)
+ok 131 - TOTP: RFC 6238 SHA-1 test vectors (last 6 digits)
+  ---
+  duration_ms: 1.67143
+  type: 'test'
+  ...
+# Subtest: TOTP: one step of drift either way, codes work once (step must increase), junk refused
+ok 132 - TOTP: one step of drift either way, codes work once (step must increase), junk refused
+  ---
+  duration_ms: 1.551751
+  type: 'test'
+  ...
+# Subtest: TOTP secret is stored encrypted and bound to its admin (AAD)
+ok 133 - TOTP secret is stored encrypted and bound to its admin (AAD)
+  ---
+  duration_ms: 0.788472
+  type: 'test'
+  ...
+# Subtest: admin passwords: scrypt verifier, constant-time check, bounded parameters, length policy
+ok 134 - admin passwords: scrypt verifier, constant-time check, bounded parameters, length policy
+  ---
+  duration_ms: 325.25792
+  type: 'test'
+  ...
+# Subtest: proof-of-work: bound to the form token, nonce format strict, difficulty enforced, replay id stable
+ok 135 - proof-of-work: bound to the form token, nonce format strict, difficulty enforced, replay id stable
+  ---
+  duration_ms: 45.874606
+  type: 'test'
+  ...
+# Subtest: rate-limit arithmetic: hard limits refuse above the limit, soft limits flag, peeks count the current request
+ok 136 - rate-limit arithmetic: hard limits refuse above the limit, soft limits flag, peeks count the current request
+  ---
+  duration_ms: 0.624843
+  type: 'test'
+  ...
+# Subtest: cron bearer check is exact and constant-time
+ok 137 - cron bearer check is exact and constant-time
+  ---
+  duration_ms: 0.249944
+  type: 'test'
+  ...
+# Subtest: P3-04: TLS settings inside database URLs are refused or stripped; TLS comes only from explicit modes
+ok 138 - P3-04: TLS settings inside database URLs are refused or stripped; TLS comes only from explicit modes
+  ---
+  duration_ms: 2.510386
+  type: 'test'
+  ...
+# Subtest: config: CRON_SECRET and POW_BITS are validated
+ok 139 - config: CRON_SECRET and POW_BITS are validated
+  ---
+  duration_ms: 0.816539
+  type: 'test'
+  ...
+# Subtest: admin tree lookup accepts a slug or a full link and nothing else
+ok 140 - admin tree lookup accepts a slug or a full link and nothing else
+  ---
+  duration_ms: 0.509686
+  type: 'test'
+  ...
+# Subtest: reporter references are keyed 32-byte hashes, the same for one network, never the address
+ok 141 - reporter references are keyed 32-byte hashes, the same for one network, never the address
+  ---
+  duration_ms: 4.407694
+  type: 'test'
+  ...
+# Subtest: cleanText: trims, NFC-normalises, strips bidi overrides and control characters
+ok 142 - cleanText: trims, NFC-normalises, strips bidi overrides and control characters
+  ---
+  duration_ms: 2.708255
+  type: 'test'
+  ...
+# Subtest: cleanText: counts characters (code points), keeps emoji joiners
+ok 143 - cleanText: counts characters (code points), keeps emoji joiners
+  ---
+  duration_ms: 0.323002
+  type: 'test'
+  ...
+# Subtest: cleanText: rejects non-strings and lone surrogates
+ok 144 - cleanText: rejects non-strings and lone surrogates
+  ---
+  duration_ms: 0.153822
+  type: 'test'
+  ...
+# Subtest: tree: valid input passes, defaults fill optional decorations
+ok 145 - tree: valid input passes, defaults fill optional decorations
+  ---
+  duration_ms: 0.22639
+  type: 'test'
+  ...
+# Subtest: tree: name required and limited to 40 characters
+ok 146 - tree: name required and limited to 40 characters
+  ---
+  duration_ms: 0.258985
+  type: 'test'
+  ...
+# Subtest: tree: unknown enum values and timezones are refused
+ok 147 - tree: unknown enum values and timezones are refused
+  ---
+  duration_ms: 0.117377
+  type: 'test'
+  ...
+# Subtest: tree: mass assignment is impossible (only known fields are copied)
+ok 148 - tree: mass assignment is impossible (only known fields are copied)
+  ---
+  duration_ms: 0.152939
+  type: 'test'
+  ...
+# Subtest: gift: anonymous discards any name that was sent
+ok 149 - gift: anonymous discards any name that was sent
+  ---
+  duration_ms: 0.2824
+  type: 'test'
+  ...
+# Subtest: gift: anonymity cannot be forced by extra fields
+ok 150 - gift: anonymity cannot be forced by extra fields
+  ---
+  duration_ms: 0.407176
+  type: 'test'
+  ...
+# Subtest: gift: signed requires a name
+ok 151 - gift: signed requires a name
+  ---
+  duration_ms: 0.306908
+  type: 'test'
+  ...
+# Subtest: gift: message 1..1000 characters
+ok 152 - gift: message 1..1000 characters
+  ---
+  duration_ms: 0.301443
+  type: 'test'
+  ...
+# Subtest: gift: HTML is kept as plain text (escaped on output, never interpreted)
+ok 153 - gift: HTML is kept as plain text (escaped on output, never interpreted)
+  ---
+  duration_ms: 0.146291
+  type: 'test'
+  ...
+# Subtest: gift: enums and idempotency key are strict
+ok 154 - gift: enums and idempotency key are strict
+  ---
+  duration_ms: 0.112359
+  type: 'test'
+  ...
+1..154
+# tests 203
+# suites 4
+# pass 203
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20515.862326

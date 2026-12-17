@@ -1,0 +1,9 @@
+# Only what the deployed app needs is uploaded (P3-19).
+.env
+.env.*
+!.env.example
+.github
+docs
+test
+scripts
+*.log

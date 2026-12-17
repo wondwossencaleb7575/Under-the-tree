@@ -1,7 +1,7 @@
 // Reads and validates configuration. Refuses to start with missing, weak or
 // placeholder secrets. Error messages name variables, never values.
 
-const PLACEHOLDER = /(replace|change[-_ ]?me|example|placeholder|xxxx|your[-_ ]|secret[-_ ]?here|todo)/i;
+export const PLACEHOLDER = /(replace|change[-_ ]?me|example|placeholder|xxxx|your[-_ ]|secret[-_ ]?here|todo)/i;
 
 export class ConfigError extends Error {
   /** @param {string[]} problems */
@@ -34,6 +34,31 @@ function secretBytes(v, name, problems, min = 32) {
   return buf;
 }
 
+/**
+ * The message encryption keyring (also used by the admin CLI, which needs
+ * nothing else from the app's configuration).
+ * @param {NodeJS.ProcessEnv} env @param {string[]} problems
+ */
+export function messageKeysFrom(env, problems) {
+  /** @type {Map<number, Buffer>} */
+  const messageKeys = new Map();
+  for (const part of (env.MESSAGE_KEYS ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    const m = /^(\d{1,3}):(.+)$/.exec(part);
+    const id = m ? Number(m[1]) : NaN;
+    if (!m || id < 1 || id > 255) {
+      problems.push('MESSAGE_KEYS entries must look like "1:<base64 of 32 bytes>"');
+      continue;
+    }
+    const key = secretBytes(m[2], `MESSAGE_KEYS[${id}]`, problems);
+    if (key && key.length !== 32) problems.push(`MESSAGE_KEYS[${id}] must be exactly 32 bytes`);
+    else if (key) messageKeys.set(id, key);
+  }
+  if (messageKeys.size === 0) problems.push('MESSAGE_KEYS is required');
+  const messageKeyCurrent = Number(env.MESSAGE_KEY_CURRENT ?? '');
+  if (!messageKeys.has(messageKeyCurrent)) problems.push('MESSAGE_KEY_CURRENT must name one of the MESSAGE_KEYS ids');
+  return { messageKeys, messageKeyCurrent };
+}
+
 /** @param {NodeJS.ProcessEnv} env */
 export function loadConfig(env = process.env) {
   /** @type {string[]} */
@@ -52,6 +77,14 @@ export function loadConfig(env = process.env) {
   }
 
   if (!env.DATABASE_URL) problems.push('DATABASE_URL is required');
+  else {
+    // TLS is configured only through DATABASE_SSL / DATABASE_CA_CERT. node-postgres
+    // lets URL parameters override the code's TLS options (sslmode=disable turns
+    // TLS off), so such parameters are refused outright (finding P3-04).
+    const bad = tlsParamsIn(env.DATABASE_URL);
+    if (bad === null) problems.push('DATABASE_URL must be a postgres:// URL');
+    else if (bad.length) problems.push(`DATABASE_URL must not contain TLS settings (${bad.join(', ')}); use DATABASE_SSL and DATABASE_CA_CERT`);
+  }
 
   const ownerKeyPepper = secretBytes(env.OWNER_KEY_PEPPER, 'OWNER_KEY_PEPPER', problems);
   const appHmacKey = secretBytes(env.APP_HMAC_KEY, 'APP_HMAC_KEY', problems);
@@ -59,22 +92,7 @@ export function loadConfig(env = process.env) {
   const distinct = [ownerKeyPepper, appHmacKey, ipHashKey].filter(Boolean).map((b) => b.toString('base64'));
   if (new Set(distinct).size !== distinct.length) problems.push('OWNER_KEY_PEPPER, APP_HMAC_KEY and IP_HASH_KEY must all be different');
 
-  /** @type {Map<number, Buffer>} */
-  const messageKeys = new Map();
-  for (const part of (env.MESSAGE_KEYS ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
-    const m = /^(\d{1,3}):(.+)$/.exec(part);
-    const id = m ? Number(m[1]) : NaN;
-    if (!m || id < 1 || id > 255) {
-      problems.push('MESSAGE_KEYS entries must look like "1:<base64 of 32 bytes>"');
-      continue;
-    }
-    const key = secretBytes(m[2], `MESSAGE_KEYS[${id}]`, problems);
-    if (key && key.length !== 32) problems.push(`MESSAGE_KEYS[${id}] must be exactly 32 bytes`);
-    else if (key) messageKeys.set(id, key);
-  }
-  if (messageKeys.size === 0) problems.push('MESSAGE_KEYS is required');
-  const messageKeyCurrent = Number(env.MESSAGE_KEY_CURRENT ?? '');
-  if (!messageKeys.has(messageKeyCurrent)) problems.push('MESSAGE_KEY_CURRENT must name one of the MESSAGE_KEYS ids');
+  const { messageKeys, messageKeyCurrent } = messageKeysFrom(env, problems);
 
   const clientIpHeader = (env.CLIENT_IP_HEADER ?? '').trim().toLowerCase();
   if (clientIpHeader && !/^[a-z0-9-]+$/.test(clientIpHeader)) problems.push('CLIENT_IP_HEADER must be a header name');
@@ -96,6 +114,18 @@ export function loadConfig(env = process.env) {
   if (!Number.isInteger(formMinAgeMs) || formMinAgeMs < 1000 || formMinAgeMs > 30000) {
     problems.push('FORM_MIN_AGE_MS must be 1000-30000');
   }
+
+  // Daily retention purge (GET /cron/purge, sent by Vercel Cron with this bearer secret).
+  const cronSecret = env.CRON_SECRET ?? '';
+  if (cronSecret && (cronSecret.length < 32 || PLACEHOLDER.test(cronSecret) || /\s/.test(cronSecret))) {
+    problems.push('CRON_SECRET must be at least 32 random characters with no spaces');
+  }
+  if (isProd && !cronSecret) problems.push('CRON_SECRET is required in production (the daily retention purge)');
+
+  // Proof-of-work difficulty in bits (D9). About 1 s on a low-end phone at 15.
+  const powBits = Number(env.POW_BITS ?? 15);
+  if (!Number.isInteger(powBits) || powBits < 8 || powBits > 24) problems.push('POW_BITS must be 8-24');
+  if (isProd && powBits < 12) problems.push('POW_BITS must be at least 12 in production');
 
   if (problems.length) throw new ConfigError(problems);
 
@@ -119,5 +149,26 @@ export function loadConfig(env = process.env) {
     contactEmail: contactEmail || null,
     formMinAgeMs,
     logLevel: env.LOG_LEVEL ?? 'info',
+    cronSecret: cronSecret || null,
+    powBits,
   });
+}
+
+/** Query parameters that would change TLS behaviour in node-postgres or libpq. */
+const TLS_PARAM = /^(ssl.*|uselibpqcompat|requiressl)$/i;
+
+/**
+ * Names of TLS-related parameters in a database URL ([] if none), or null when
+ * it is not a postgres URL. Never returns values.
+ * @param {string} url
+ */
+export function tlsParamsIn(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'postgres:' && u.protocol !== 'postgresql:') return null;
+  return [...new Set([...u.searchParams.keys()].filter((k) => TLS_PARAM.test(k)))];
 }

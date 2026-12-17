@@ -4,7 +4,7 @@
 import { withTransaction } from './pool.js';
 
 const PUBLIC_TREE_COLUMNS = `t.id, t.slug, t.display_name, t.greeting, t.theme, t.background, t.lights,
-  t.ornaments, t.topper, t.snow, t.gift_decor, t.reveal_at, t.status`;
+  t.ornaments, t.topper, t.snow, t.gift_decor, t.reveal_at, t.status, t.gifts_paused`;
 
 export const BOX_LIMIT = 48;
 
@@ -152,11 +152,6 @@ export function createStore(pool) {
       const { rows } = await pool.query('SELECT utt.owner_confirm_key_saved($1) AS ok', [tokenHash]);
       return rows[0].ok === true;
     },
-    /** @param {Buffer} tokenHash @param {Buffer} newKeyHash */
-    async ownerRotateKey(tokenHash, newKeyHash) {
-      const { rows } = await pool.query('SELECT utt.owner_rotate_key($1, $2) AS ok', [tokenHash, newKeyHash]);
-      return rows[0].ok === true;
-    },
     /** @param {Buffer} tokenHash */
     async ownerSignOut(tokenHash) {
       await pool.query('SELECT utt.owner_sign_out($1)', [tokenHash]);
@@ -172,20 +167,124 @@ export function createStore(pool) {
       return /** @type {string|null} */ (rows[0].tree_id);
     },
 
+    /** @param {Buffer} tokenHash */
+    async ownerSignOutEverywhere(tokenHash) {
+      const { rows } = await pool.query('SELECT utt.owner_sign_out_everywhere($1) AS n', [tokenHash]);
+      return /** @type {number|null} */ (rows[0].n);
+    },
+    /** @param {Buffer} tokenHash @param {boolean} paused */
+    async ownerSetGiftsPaused(tokenHash, paused) {
+      const { rows } = await pool.query('SELECT utt.owner_set_gifts_paused($1, $2) AS ok', [tokenHash, paused]);
+      return rows[0].ok === true;
+    },
     /**
-     * @param {{ key: string, limit: number, window: number }[]} entries
-     * @returns {Promise<{ allowed: boolean, retryAfter: number, failedKey: string|null }>}
+     * @param {Buffer} tokenHash @param {Buffer} newKeyHash @param {Buffer|null} currentKeyHash
+     * @returns {Promise<'ok'|'not_owner'|'wrong_key'>}
      */
-    async consumeRateLimits(entries) {
-      if (entries.length === 0) return { allowed: true, retryAfter: 0, failedKey: null };
+    async ownerReplaceKey(tokenHash, newKeyHash, currentKeyHash) {
+      const { rows } = await pool.query('SELECT utt.owner_replace_key($1, $2, $3) AS r', [tokenHash, newKeyHash, currentKeyHash]);
+      return rows[0].r;
+    },
+    /** @param {Buffer} tokenHash */
+    async ownerEvents(tokenHash, limit = 8) {
+      const { rows } = await pool.query('SELECT event, created_at FROM utt.owner_events($1, $2)', [tokenHash, limit]);
+      return /** @type {{ event: string, created_at: Date }[]} */ (rows);
+    },
+    /** Sealed content: rows only after the reveal, only for the session's own tree (Phase 4 renders them). @param {Buffer} tokenHash */
+    async ownerOpenGifts(tokenHash, limit = 24, offset = 0) {
+      const { rows } = await pool.query('SELECT * FROM utt.owner_open_gifts($1, $2, $3)', [tokenHash, limit, offset]);
+      return rows;
+    },
+    /** @param {Buffer} tokenHash @param {string} giftId @param {string} reason @param {string|null} note */
+    async ownerReportGift(tokenHash, giftId, reason, note) {
+      const { rows } = await pool.query('SELECT utt.owner_report_gift($1, $2, $3, $4) AS ok', [tokenHash, giftId, reason, note]);
+      return rows[0].ok === true;
+    },
+
+    // ---- visitors ----
+    /** @param {string} slug @param {string} reason @param {string|null} note @param {Buffer} reporterRef */
+    async reportTree(slug, reason, note, reporterRef) {
+      const { rows } = await pool.query('SELECT utt.report_tree($1, $2, $3, $4) AS ok', [slug, reason, note, reporterRef]);
+      return rows[0].ok === true;
+    },
+    /** True the first time a solved challenge is presented. @param {string} id @param {Date} expiresAt */
+    async useChallenge(id, expiresAt) {
+      const { rows } = await pool.query('SELECT utt.use_challenge($1, $2) AS ok', [id, expiresAt]);
+      return rows[0].ok === true;
+    },
+
+    /**
+     * Counts (or peeks at) rate-limit windows in one round trip.
+     * @param {{ key: string, window: number, increment: boolean }[]} entries
+     * @returns {Promise<{ hits: number, reset_at: Date, now: Date }[]>} one row per entry, in order
+     */
+    async applyRateLimits(entries) {
       const { rows } = await pool.query(
-        `SELECT r.key, r.allowed, r.reset_at, utt.app_now() AS now FROM utt.consume_rate_limits($1, $2, $3) r`,
-        [entries.map((e) => e.key), entries.map((e) => e.limit), entries.map((e) => e.window)],
+        'SELECT r.limit_key, r.hits, r.reset_at, utt.app_now() AS now FROM utt.apply_rate_limits($1, $2, $3) r',
+        [entries.map((e) => e.key), entries.map((e) => e.window), entries.map((e) => e.increment)],
       );
-      const failed = rows.find((r) => !r.allowed);
-      if (!failed) return { allowed: true, retryAfter: 0, failedKey: null };
-      const retryAfter = Math.max(1, Math.ceil((failed.reset_at.getTime() - failed.now.getTime()) / 1000));
-      return { allowed: false, retryAfter, failedKey: failed.key };
+      return rows;
+    },
+
+    // ---- administrators (every call re-checks the admin session in the database) ----
+    /** @param {string} username */
+    async adminLoginMaterial(username) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_login_material($1)', [username]);
+      return rows[0] ?? null;
+    },
+    /** @param {string} adminId @param {Buffer} tokenHash @param {number} totpStep @param {Date} expiresAt */
+    async adminStartSession(adminId, tokenHash, totpStep, expiresAt) {
+      const { rows } = await pool.query('SELECT utt.admin_start_session($1, $2, $3, $4) AS ok', [adminId, tokenHash, totpStep, expiresAt]);
+      return rows[0].ok === true;
+    },
+    /** @param {string} adminId */
+    async adminLogFailure(adminId) {
+      await pool.query('SELECT utt.admin_log_failure($1)', [adminId]);
+    },
+    /** @param {Buffer} tokenHash */
+    async adminSession(tokenHash) {
+      const { rows } = await pool.query('SELECT admin_id, username FROM utt.admin_session($1)', [tokenHash]);
+      return rows[0] ?? null;
+    },
+    /** @param {Buffer} tokenHash */
+    async adminSignOut(tokenHash) {
+      await pool.query('SELECT utt.admin_sign_out($1)', [tokenHash]);
+    },
+    /** @param {Buffer} tokenHash */
+    async adminQueue(tokenHash) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_queue($1)', [tokenHash]);
+      return rows;
+    },
+    /** @param {Buffer} tokenHash @param {string} slug */
+    async adminTreeDetail(tokenHash, slug) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_tree_detail($1, $2)', [tokenHash, slug]);
+      return rows[0] ?? null;
+    },
+    /** @param {Buffer} tokenHash @param {string} slug @param {string} action @param {string|null} confirm */
+    async adminTreeAction(tokenHash, slug, action, confirm) {
+      const { rows } = await pool.query('SELECT utt.admin_tree_action($1, $2, $3, $4) AS r', [tokenHash, slug, action, confirm]);
+      return /** @type {string|null} */ (rows[0].r);
+    },
+    /** @param {Buffer} tokenHash @param {string} reportId */
+    async adminReportedGift(tokenHash, reportId) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_reported_gift($1, $2)', [tokenHash, reportId]);
+      return rows[0] ?? null;
+    },
+    /** @param {Buffer} tokenHash @param {string} reportId @param {string} action */
+    async adminGiftAction(tokenHash, reportId, action) {
+      const { rows } = await pool.query('SELECT utt.admin_gift_action($1, $2, $3) AS r', [tokenHash, reportId, action]);
+      return /** @type {string|null} */ (rows[0].r);
+    },
+    /** @param {Buffer} tokenHash */
+    async adminAuditRecent(tokenHash, limit = 100) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_audit_recent($1, $2)', [tokenHash, limit]);
+      return rows;
+    },
+
+    /** Retention purge; returns counts per kind of data. */
+    async purgeExpired() {
+      const { rows } = await pool.query('SELECT utt.purge_expired() AS out');
+      return /** @type {Record<string, number>} */ (rows[0].out);
     },
   };
 }

@@ -1,0 +1,45 @@
+# Phase 3 audit probes, run AFTER the Phase 3 fixes (same script as audit-probes.txt), 2026-12-17T19:20:36Z
+# Expected differences: bad percent-encoding now 400 (P3-10); same-message and per-tree floods now ask for a challenge instead of refusing (P3-02, P3-03).
+GET /css: 301 loc=/css/ len=153
+GET //evil.example/css: 404 loc=null len=5829
+GET /css/..%2f..%2fpackage.json: 404 loc=null len=5838
+GET /%2e%2e/package.json: 404 loc=null len=5824
+GET /.env: 404 loc=null len=5816
+GET /..%2f.env: 404 loc=null len=5821
+GET /js/../../package.json: 404 loc=null len=5824
+GET //evil.example: 404 loc=null len=5825
+GET /\evil.example: 404 loc=null len=5825
+PUT /my-tree/customize: 404 allow=null acao=null body=<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8
+PATCH /my-tree/customize: 404 allow=null acao=null body=<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8
+DELETE /my-tree/customize: 404 allow=null acao=null body=<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8
+OPTIONS /my-tree/customize: 200 allow=POST acao=null body=POST
+TRACE: client error 'TRACE' HTTP method is unsupported.
+CORS /api/me: acao=null acac=null
+created: 201
+JSON __proto__ body: 201 polluted=undefined
+form __proto__ body: 422 polluted=undefined
+malformed JSON: 400 {"error":"bad_request","message":"We couldn't read that request.","requestId":"f186edac-567b-49c2-be37-983219005b25"}
+JSON array body: 403 {"error":"forbidden","message":"This request was blocked for your safety. Please
+text/plain body: 403
+recover with planted cookie: 303 newCookieDiffers=true cookie=utt_s=<redacted>; Path=/; HttpOnly; SameSite=Lax; Max-Age=5183999
+Host header reflected: false
+X-Forwarded-Host reflected: false
+bad percent-encoding: 400 stack=false
+long slug: 404
+6KB cookie: 200
+cache /: 200 public, max-age=60, s-maxage=300 vary=null
+cache /create: 200 no-store vary=null
+cache /tree/5amyhax6p6f5: 200 private, no-cache vary=null
+cache /send/5amyhax6p6f5: 200 no-store vary=null
+cache /api/trees/5amyhax6p6f5: 200 no-store vary=null
+cache /my-tree: 200 no-store vary=null
+cache /recover: 200 no-store vary=null
+cache /api/me: 200 no-store vary=null
+cache /healthz: 200 no-store vary=null
+cache /nope: 404 no-store vary=null
+25 different senders, 25 trees, "Merry Christmas!": 20 refused with 429
+per-tree flood: first 429 at request #60; a genuine sender afterwards gets 429
+
+# ---- supplement: the same floods with the puzzle solved when asked (as pow.js does in a browser) ----
+25 different senders, 25 trees, "Merry Christmas!": 20 asked to solve the puzzle, 0 refused after solving
+per-tree flood of 300 solved gifts from 300 networks; a genuine sender afterwards: 429 without the puzzle, 303 with it

@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: GET /send/:slug renders the form with a token and a fresh idempotency key
+ok 1 - GET /send/:slug renders the form with a token and a fresh idempotency key
+  ---
+  duration_ms: 232.363719
+  type: 'test'
+  ...
+# Subtest: anonymous gift: stored encrypted, no name at all, box design saved, count goes up
+ok 2 - anonymous gift: stored encrypted, no name at all, box design saved, count goes up
+  ---
+  duration_ms: 25.70001
+  type: 'test'
+  ...
+# Subtest: signed gift: the name is stored encrypted and bound to this gift
+ok 3 - signed gift: the name is stored encrypted and bound to this gift
+  ---
+  duration_ms: 9.583383
+  type: 'test'
+  ...
+# Subtest: signed without a name is refused; a missing sender choice is refused
+ok 4 - signed without a name is refused; a missing sender choice is refused
+  ---
+  duration_ms: 23.152714
+  type: 'test'
+  ...
+# Subtest: extra fields cannot change anonymity, target tree, status, id or reveal state
+ok 5 - extra fields cannot change anonymity, target tree, status, id or reveal state
+  ---
+  duration_ms: 28.427685
+  type: 'test'
+  ...
+# Subtest: validation: message length, enums, unknown trees
+ok 6 - validation: message length, enums, unknown trees
+  ---
+  duration_ms: 66.385191
+  type: 'test'
+  ...
+# Subtest: an invalid enum on a re-shown form never breaks the page
+ok 7 - an invalid enum on a re-shown form never breaks the page
+  ---
+  duration_ms: 8.002455
+  type: 'test'
+  ...
+# Subtest: HTML in a message is never executed: it is stored as text
+ok 8 - HTML in a message is never executed: it is stored as text
+  ---
+  duration_ms: 13.876846
+  type: 'test'
+  ...
+# Subtest: duplicates: the same submission twice stores one gift
+ok 9 - duplicates: the same submission twice stores one gift
+  ---
+  duration_ms: 16.969252
+  type: 'test'
+  ...
+# Subtest: duplicates: the same text again from the same network within 24h is stored once, answered the same way
+ok 10 - duplicates: the same text again from the same network within 24h is stored once, answered the same way
+  ---
+  duration_ms: 27.753801
+  type: 'test'
+  ...
+# Subtest: concurrent identical submissions still store one gift
+ok 11 - concurrent identical submissions still store one gift
+  ---
+  duration_ms: 23.704461
+  type: 'test'
+  ...
+# Subtest: oversized and malformed payloads are refused before any work
+ok 12 - oversized and malformed payloads are refused before any work
+  ---
+  duration_ms: 17.309539
+  type: 'test'
+  ...
+# Subtest: JSON clients get the same rules and a JSON answer
+ok 13 - JSON clients get the same rules and a JSON answer
+  ---
+  duration_ms: 13.911501
+  type: 'test'
+  ...
+# Subtest: CSRF and form-token rules apply to gifts
+ok 14 - CSRF and form-token rules apply to gifts
+  ---
+  duration_ms: 17.063129
+  type: 'test'
+  ...
+# Subtest: rate limit: over 20 gifts per network in 10 minutes needs a solved challenge; over 120 is refused (429)
+ok 15 - rate limit: over 20 gifts per network in 10 minutes needs a solved challenge; over 120 is refused (429)
+  ---
+  duration_ms: 962.334913
+  type: 'test'
+  ...
+# Subtest: rate limit: IPv6 addresses in the same /64 share a budget
+ok 16 - rate limit: IPv6 addresses in the same /64 share a budget
+  ---
+  duration_ms: 122.302917
+  type: 'test'
+  ...
+# Subtest: P3-03: many people sending the same popular message are never refused
+ok 17 - P3-03: many people sending the same popular message are never refused
+  ---
+  duration_ms: 323.435238
+  type: 'test'
+  ...
+# Subtest: a suspended tree looks like a missing one
+ok 18 - a suspended tree looks like a missing one
+  ---
+  duration_ms: 19.894257
+  type: 'test'
+  ...
+# Subtest: at the reveal moment gifts close (server clock, owner timezone)
+ok 19 - at the reveal moment gifts close (server clock, owner timezone)
+  ---
+  duration_ms: 44.052096
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2188.023053

@@ -8,7 +8,8 @@ Under the Tree lets anyone create a personal Christmas tree, share its link, and
 
 - **Phase 1 (Discovery and Architecture):** complete and approved. See [docs/phase-1](docs/phase-1/00-DISCOVERY-REPORT.md).
 - **Phase 2 (Core Product):** built and tested locally. Not deployed. See the [Phase 2 report](docs/phase-2/PHASE-2-REPORT.md).
-- Next: Phase 3 (Security and Ownership hardening), Phase 4 (Reveal Engine).
+- **Phase 3 (Security and Ownership hardening):** built and tested locally. Not deployed. See the [Phase 3 security report](docs/phase-3/03-PHASE-3-SECURITY-REPORT.md), the [findings](docs/phase-3/01-SECURITY-FINDINGS.md), the [threat model](docs/phase-3/02-THREAT-MODEL.md) and the [endpoint inventory](docs/phase-3/04-ENDPOINT-INVENTORY.md).
+- Next: Phase 4 (Reveal Engine).
 
 ## Stack
 
@@ -35,6 +36,16 @@ You need Node 22 and a PostgreSQL 16 server you control.
    ```
 
    Paste the printed values into `.env`. `DATABASE_URL` must log in as the restricted `utt_app` role; `MIGRATIONS_DATABASE_URL` uses the database owner.
+
+   Put no TLS settings (`sslmode=…`) in the database URLs: the app and scripts refuse them. Set `DATABASE_SSL` and `MIGRATIONS_DATABASE_SSL` to `verify` (the default in production and for remote hosts), `require`, or `off` (local development only; refused in production). `DATABASE_CA_CERT` takes a PEM certificate if the host needs one.
+
+   Other Phase 3 settings:
+
+   | Setting | What it does |
+   |---|---|
+   | `CRON_SECRET` | bearer secret for the daily purge (`GET /cron/purge`); required in production. Without it the route doesn't exist. |
+   | `POW_BITS` | difficulty of the anti-flood puzzle (default 15; at least 12 in production) |
+   | `OPERATOR_NAME`, `CONTACT_EMAIL` | shown on the legal pages; required in production |
 
 3. Create the schema, then give the `utt_app` role a password and LOGIN (as a database administrator).
 
@@ -68,6 +79,9 @@ npm run test:e2e
 |---|---|
 | `npm run secrets` | prints fresh random secrets for `.env` |
 | `npm run migrate -- --dry-run` | lists pending migrations without applying them |
+| `npm run check-prod-db` | read-only check of a migrated database: grants, RLS, definer functions, audit triggers, clock, migration checksums, TLS. Run it before launch. |
+| `npm run admin create <name>` | creates a moderator (asks for a password and sets up an authenticator app). Also `admin disable <name>` and `admin list`. Uses `MIGRATIONS_DATABASE_URL`. |
+| `npm run purge` | runs the retention purge by hand (the same as the daily cron) |
 | `npm run build:og` | re-renders the social preview images and home-screen icon |
 | `node scripts/gen-slots.js` | regenerates the gift positions under the tree in `public/css/app.css` |
 
@@ -75,11 +89,22 @@ npm run test:e2e
 
 | Path | |
 |---|---|
-| `src/routes/` | pages and endpoints (create, public tree, gifts, owner, legal pages) |
-| `src/security/` | sessions, CSRF, rate limits, headers, logging, crypto |
+| `src/routes/` | pages and endpoints (create, public tree, gifts, owner, reports, admin, cron, legal pages) |
+| `src/security/` | sessions, CSRF, rate limits, proof-of-work, admin sign-in, headers, logging, crypto |
+| `src/domain/` | design options and opening gifts after the reveal |
 | `src/db/` | the only place SQL lives; migrations runner |
 | `src/render/` | tree, gift box and background art as SVG |
 | `src/views/` | EJS templates |
 | `public/` | CSS, browser scripts, fonts, images |
 | `db/migrations/` | versioned SQL migrations |
 | `docs/` | phase reports and evidence |
+
+## Moderation
+
+There are no built-in admin accounts. A person with the database owner URL creates each moderator from a terminal:
+
+```bash
+npm run admin create alice
+```
+
+It asks for a password twice (12 to 200 characters, without the username), then shows a QR code for an authenticator app and asks for one code to confirm. Moderators sign in at `/admin` with the password and a current code. Every sign-in and action is written to an append-only audit log.

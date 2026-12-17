@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: valid development config loads
+ok 1 - valid development config loads
+  ---
+  duration_ms: 1.501873
+  type: 'test'
+  ...
+# Subtest: missing or weak secrets are refused, and errors never echo values
+ok 2 - missing or weak secrets are refused, and errors never echo values
+  ---
+  duration_ms: 1.084587
+  type: 'test'
+  ...
+# Subtest: production requires https, client IP header, legal contact, cron secret and TLS to the database
+ok 3 - production requires https, client IP header, legal contact, cron secret and TLS to the database
+  ---
+  duration_ms: 0.724016
+  type: 'test'
+  ...
+# Subtest: APP_ORIGIN must be a bare origin
+ok 4 - APP_ORIGIN must be a bare origin
+  ---
+  duration_ms: 0.298413
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61.717832

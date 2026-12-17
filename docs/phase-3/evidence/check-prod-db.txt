@@ -1,0 +1,27 @@
+# npm run check-prod-db / purge on a freshly migrated throwaway database (local test cluster, 17 Dec 2026)
+# database: utt_npmcheck (created, migrated, checked, dropped); no production system exists
+
+$ npm run check-prod-db
+PASS  utt.app_now() is the real clock (now())
+PASS  no utt_test schema
+PASS  every migration applied
+PASS  applied migrations match their files (checksums)
+PASS  no utt function is executable by PUBLIC
+PASS  PUBLIC has no USAGE on schema utt
+N/A   Supabase API roles have no access to utt  (roles not present)
+N/A   utt is not exposed through the Data API (pgrst.db_schemas)  (no authenticator role)
+PASS  utt_app exists
+PASS  utt_app is not superuser / createrole / createdb / bypassrls / replication
+PASS  utt_app cannot read or change secret columns
+PASS  utt_app has no table privileges on admin, report, event and limit tables
+PASS  utt_app cannot UPDATE or DELETE trees and gifts directly
+PASS  utt_app cannot run internal or CLI-only functions
+PASS  row-level security is enabled on every utt table
+PASS  every SECURITY DEFINER function pins search_path
+PASS  audit log append-only triggers are present and enabled
+N/A   connection uses TLS  (local database)
+
+All checks passed.
+
+$ npm run purge
+{"trees":0,"rate_limits":0,"admin_sessions":0,"owner_sessions":0,"used_challenges":0,"gift_fingerprints_cleared":0,"reporter_fingerprints_cleared":0}

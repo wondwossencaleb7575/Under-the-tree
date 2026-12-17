@@ -123,14 +123,28 @@ test('one tree per browser: a second create with the owner cookie is refused', a
   assert.equal((await c.get('/create')).text.includes('You already have a tree'), true);
 });
 
-test('tree creation is rate-limited per network (10 per hour)', async () => {
+test('tree creation: over 5 an hour per network needs a solved challenge; over 30 is refused (429)', async () => {
   const ip = '203.0.113.77';
+  const make = (o = {}) => createTree(t, client(t.base, { ip }), o);
+  for (let i = 0; i < 5; i++) assert.equal((await make()).res.status, 201, `create ${i + 1}`);
+  const challenged = await make();
+  assert.equal(challenged.res.status, 429, 'soft limit: no solution, no tree');
+  assert.match(challenged.res.text, /keep this page open for a few seconds/);
+  assert.equal((await make({ solve: true })).res.status, 201, 'soft limit: a solved challenge gets through');
+  // a solution works once: replaying the same token and nonce is refused
+  const token = mint(t.config, 'create', 'create');
+  const { solvePow } = await import('../../src/security/pow.js');
+  const nonce = solvePow(token, t.config.powBits);
+  assert.equal((await client(t.base, { ip }).post('/create', { form: { ...TREE, form_token: token, pow: nonce } })).status, 201);
+  assert.equal((await client(t.base, { ip }).post('/create', { form: { ...TREE, form_token: token, pow: nonce } })).status, 429);
+  // hard limit: 30 per hour per network, even with solutions
   let last;
-  for (let i = 0; i < 11; i++) last = await client(t.base, { ip }).post('/create', { form: { form_token: mint(t.config, 'create', 'create'), ...TREE } });
-  assert.equal(last.status, 429);
-  assert.ok(Number(last.headers.get('retry-after')) > 0);
+  for (let i = 0; i < 25; i++) last = await make({ solve: true });
+  assert.equal(last.res.status, 429);
+  assert.ok(Number(last.res.headers.get('retry-after')) > 0);
+  assert.equal((await make({ solve: true })).res.status, 429);
   const other = await client(t.base, { ip: '203.0.113.78' }).post('/create', { form: { form_token: mint(t.config, 'create', 'create'), ...TREE } });
-  assert.equal(other.status, 201);
+  assert.equal(other.status, 201, 'other networks are unaffected');
 });
 
 test('logs never contain the recovery key, names, session token or raw IP', async () => {

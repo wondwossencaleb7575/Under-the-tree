@@ -1,0 +1,23 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
+<div class="narrow admin">
+  <%- include('partials/admin-nav', { an: { admin, formToken } }) %>
+  <h1 class="h1">Audit log</h1>
+  <p class="small muted">Append-only. The database refuses edits and deletions; entries are removed only by the scheduled purge on 31 March 2027.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens">
+  <table class="admin-table">
+    <thead><tr><th scope="col">When (UTC)</th><th scope="col">Moderator</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Detail</th></tr></thead>
+    <tbody>
+    <% rows.forEach((a) => { %>
+      <tr>
+        <td><%= a.created_at.toISOString().slice(0, 19).replace('T', ' ') %></td>
+        <td><%= a.admin_username %></td>
+        <td><%= a.action %></td>
+        <td><%= a.target_type %> <span class="mono small"><%= a.target_id ? String(a.target_id).slice(0, 8) : '' %></span></td>
+        <td class="mono small"><%= JSON.stringify(a.detail) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+</div>
+<%- include('partials/foot') %>

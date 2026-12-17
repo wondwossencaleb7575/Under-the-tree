@@ -323,3 +323,102 @@ test('many gifts: the page draws at most 48 boxes, stays small and shows "+N mor
   assert.ok(sw <= iw);
   await ctx.close();
 });
+
+// ---------------- Phase 3 ----------------
+
+/** Three bot signals from one network: from then on its senders must solve the puzzle. */
+async function flagNetwork(ip, slug) {
+  for (let i = 0; i < 3; i++) {
+    await client(t.base, { ip }).post(`/send/${slug}`, { form: { form_token: 'forged.token', message: 'x' } });
+  }
+}
+
+test('proof-of-work: on a flagged network the browser solves the puzzle in a worker and the gift goes through', async () => {
+  const s = await createTree(t, client(t.base));
+  const ip = '198.19.7.7';
+  await flagNetwork(ip, s.slug);
+  const { ctx, page, problems } = await newPage({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { 'x-test-ip': ip } });
+  await page.goto(`${t.base}/send/${s.slug}`);
+  await page.fill('#message', 'solved in the browser');
+  await page.check('input[value="anonymous"]');
+  await page.waitForTimeout(1100);
+  const [req] = await Promise.all([
+    page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/send/${s.slug}`)),
+    page.click('button:has-text("Place Gift")'),
+  ]);
+  assert.match(new URLSearchParams(req.postData()).get('pow'), /^\d+$/, 'a solution was sent');
+  await page.waitForURL(/placed/);
+  assert.equal((await client(t.base).get(`/api/trees/${s.slug}`)).json().giftCount, 1);
+  assert.deepEqual(problems, [], 'no console errors or CSP violations');
+  await ctx.close();
+});
+
+test('proof-of-work without JavaScript: a flagged network gets a clear message, keeps its words, and cannot send (known limitation)', async () => {
+  const s = await createTree(t, client(t.base));
+  const ip = '198.19.7.8';
+  await flagNetwork(ip, s.slug);
+  const { ctx, page } = await newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false, extraHTTPHeaders: { 'x-test-ip': ip } });
+  await page.goto(`${t.base}/send/${s.slug}`);
+  await page.fill('#message', 'no js on a busy network');
+  await page.check('input[value="anonymous"]');
+  await page.waitForTimeout(1100);
+  await page.click('button:has-text("Place Gift")');
+  await page.waitForLoadState();
+  assert.match(await page.textContent('.alert-error'), /keep this page open for a few seconds/);
+  assert.equal(await page.inputValue('#message'), 'no js on a busy network');
+  assert.equal((await client(t.base).get(`/api/trees/${s.slug}`)).json().giftCount, 0);
+  await ctx.close();
+});
+
+test('owner controls and report page work in the browser without console errors', async () => {
+  const { ctx, page, problems } = await newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${t.base}/create`);
+  await page.fill('#display_name', 'PauseMe');
+  await page.waitForTimeout(1100);
+  await page.click('button:has-text("Create My Tree")');
+  await page.waitForLoadState();
+  await page.goto(`${t.base}/my-tree`);
+  await page.click('button:has-text("Pause new gifts")');
+  await page.waitForURL(/n=paused/);
+  assert.match(await page.textContent('[role="status"]'), /New gifts are paused/);
+  assert.match(await page.textContent('.activity'), /New gifts paused/);
+  const slug = /\/tree\/([0-9a-z]{12})/.exec(await page.content())[1];
+  const v = await newPage({ viewport: { width: 390, height: 844 } });
+  await v.page.goto(`${t.base}/tree/${slug}`);
+  assert.equal(await v.page.locator('a:has-text("Leave a Gift")').count(), 0);
+  await v.page.click('a:has-text("Report this tree")');
+  await v.page.check('input[value="spam"]');
+  await v.page.waitForTimeout(1100);
+  await v.page.click('button:has-text("Send report")');
+  await v.page.waitForLoadState();
+  assert.match(await v.page.textContent('h1'), /Thank you for telling us/);
+  const [sw, iw] = await v.page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  assert.ok(sw <= iw);
+  assert.deepEqual([...problems, ...v.problems], []);
+  await v.ctx.close();
+  await ctx.close();
+});
+
+test('moderator sign-in and console render without console errors, on a phone too', async () => {
+  const { makeAdmin, currentCode } = await import('../helpers/admin.js');
+  const mod = await makeAdmin(t, `e2e.${randomBytes(3).toString('hex')}`);
+  const { ctx, page, problems } = await newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${t.base}/admin`);
+  await page.fill('#username', mod.username);
+  await page.fill('#password', mod.password);
+  await page.fill('#code', currentCode(mod));
+  await page.waitForTimeout(600);
+  await page.click('button:has-text("Sign in")');
+  await page.waitForLoadState();
+  assert.match(await page.textContent('h1'), /Moderation queue/);
+  const cookie = (await ctx.cookies()).find((c) => c.name === 'utt_admin');
+  assert.equal(cookie.httpOnly, true);
+  assert.equal(cookie.sameSite, 'Strict');
+  await page.click('a:has-text("Audit log")');
+  await page.waitForLoadState();
+  assert.match(await page.textContent('table'), /login/);
+  const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  assert.ok(sw <= iw + 1, `admin audit scroll ${sw} > ${iw}`);
+  assert.deepEqual(problems, []);
+  await ctx.close();
+});

@@ -10,36 +10,44 @@
   <h2 class="h2">What we keep</h2>
   <h3 class="h3">When you make a tree</h3>
   <ul>
-    <li>The display name and greeting you choose, your design choices and your timezone (used to open your gifts at midnight on 25 December where you are).</li>
+    <li>The display name and greeting you choose, your design choices and your timezone (used to open your gifts at midnight on 25 December where you are). Your tree's page shows when it opens, so anyone with the link can work out your timezone's offset from UTC.</li>
     <li>Your tree's random public link.</li>
     <li>A one-way, keyed fingerprint of your recovery key. We never store the key itself, so we can't show it again or recover it for you.</li>
     <li>A sign-in record for each browser that manages your tree: a one-way fingerprint of the cookie, and when it was created, last used and expires.</li>
+    <li>A short activity list for your tree (for example "signed in with the recovery key", "new gifts paused"), shown only to you on <a class="link" href="/my-tree">My tree</a>. It never says who sent gifts or what they wrote.</li>
   </ul>
   <h3 class="h3">When you leave a gift</h3>
   <ul>
     <li>Your message and, if you sign it, the name you type. Both are <strong>encrypted</strong> (AES-256-GCM) before they are stored.</li>
     <li>Whether the gift is anonymous, its category and how it is wrapped (shape, colour, ribbon, pattern).</li>
-    <li>When it was placed, and a one-way, keyed fingerprint of your network address. We use the fingerprint only to deal with abuse such as spam floods. We don't store your IP address itself.</li>
+    <li>When it was placed, and a code made from your network address with a secret key. We don't store your IP address itself, but because we hold the key we could check whether a particular address made a code, so this is not anonymous in the strict sense. We use it only to deal with abuse such as spam floods, and we erase it <strong>30 days</strong> after the gift was placed.</li>
   </ul>
   <h3 class="h3">Technical records</h3>
   <ul>
-    <li>Short-lived counters (up to one day) to stop spam and abuse. They use one-way keyed fingerprints, not IP addresses.</li>
+    <li>Short-lived counters to stop spam and abuse, deleted within <strong>2 days</strong>. They use codes made with a secret key, not IP addresses.</li>
+    <li>When a lot of requests come from one network, your browser may be asked to solve a small puzzle (a second or two of computing) before sending. The puzzle collects nothing about you or your device.</li>
     <li>Server logs that record which page was requested, the result and the time. They never contain messages, names, recovery keys or IP addresses.</li>
     <li>Our hosting providers may keep their own short-term network logs, including IP addresses, to run and protect their platforms.</li>
   </ul>
 
+  <h3 class="h3">When you report a tree</h3>
+  <ul>
+    <li>The reason you chose and any note you write, so our moderators can review the tree.</li>
+    <li>A code made from your network address with a secret key, so the same network can't file the same report again and again. It's erased 30 days after the report. We don't tell the tree's owner who reported it.</li>
+  </ul>
+
   <h2 class="h2">Cookies</h2>
-  <p>We set one cookie, and only for tree owners. It keeps you signed in to your tree on that browser. It's strictly necessary, it's not readable by page scripts, and it isn't used for tracking.</p>
+  <p>We set one cookie, and only for tree owners. It keeps you signed in to your tree on that browser. It's strictly necessary, it's not readable by page scripts, and it isn't used for tracking. Our moderators have a separate sign-in cookie for the moderation pages.</p>
 
   <h2 class="h2">Who can see what</h2>
   <ul>
     <li><strong>Anyone with your tree's link</strong> sees your display name, greeting, tree design, how many gifts there are and how each box is wrapped. They never see messages, sender names or categories.</li>
     <li><strong>The tree's owner</strong> can open the gifts from midnight on 25 December in the timezone they chose, not before. They see each message, its category and the sender's name if it was signed. Anonymous gifts have no name stored at all.</li>
-    <li><strong>Us.</strong> The service holds the encryption keys so it can show gifts to their owner. We don't read messages. We would only access them if we had to, to investigate a serious abuse report or to comply with the law.</li>
+    <li><strong>Us.</strong> The service holds the encryption keys so it can show gifts to their owner. We don't read messages. Our moderators can read a gift's message only while there is an open report about that gift, and every time they do, it is written to a log that can't be edited. Otherwise we would only access messages if the law required it. Moderators never learn who sent an anonymous gift, because nothing that identifies the sender is stored with it.</li>
   </ul>
 
   <h2 class="h2">How long we keep it</h2>
-  <p>Everything (trees, gifts and sign-in records) is deleted on <strong>31 March 2027</strong>. You can delete your tree and all of its gifts at any time from <a class="link" href="/my-tree">My tree</a>. That deletion takes effect immediately. Our database provider's backups may hold a copy for a short time afterwards before it is overwritten.</p>
+  <p>Everything (trees, gifts, sign-in records, reports and the moderators' log) is deleted on <strong>31 March 2027</strong>. A scheduled job runs every day and deletes each kind of record by the deadline given above. You can delete your tree and all of its gifts at any time from <a class="link" href="/my-tree">My tree</a>. That deletion takes effect immediately. Our database provider's backups may hold a copy for a short time afterwards before it is overwritten.</p>
 
   <h2 class="h2">Age</h2>
   <p>Under the Tree is for people aged 13 and over.</p>

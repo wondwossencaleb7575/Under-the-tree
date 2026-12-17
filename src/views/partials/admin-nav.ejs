@@ -1,0 +1,9 @@
+<nav class="admin-nav" aria-label="Moderation">
+  <a class="link" href="/admin">Queue</a>
+  <a class="link" href="/admin/audit">Audit log</a>
+  <span class="muted small">Signed in as <%= an.admin.username %></span>
+  <form method="post" action="/admin/sign-out" class="inline">
+    <input type="hidden" name="form_token" value="<%= an.formToken %>">
+    <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
+  </form>
+</nav>

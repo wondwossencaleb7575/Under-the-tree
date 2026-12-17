@@ -30,9 +30,10 @@ test('missing or weak secrets are refused, and errors never echo values', () => 
   assert.throws(() => loadConfig({ ...base(), MESSAGE_KEY_CURRENT: '2' }), ConfigError);
 });
 
-test('production requires https, client IP header, legal contact and TLS to the database', () => {
-  const prod = { ...base(), NODE_ENV: 'production' };
+test('production requires https, client IP header, legal contact, cron secret and TLS to the database', () => {
+  const prod = { ...base(), NODE_ENV: 'production', CRON_SECRET: randomBytes(32).toString('hex') };
   assert.throws(() => loadConfig(prod), ConfigError);
+  assert.throws(() => loadConfig({ ...prod, CRON_SECRET: undefined, APP_ORIGIN: 'https://tree.example.com', CLIENT_IP_HEADER: 'x-real-ip', OPERATOR_NAME: 'Op', CONTACT_EMAIL: 'op@example.com' }), ConfigError);
   const ok = loadConfig({ ...prod, APP_ORIGIN: 'https://tree.example.com', CLIENT_IP_HEADER: 'x-real-ip', OPERATOR_NAME: 'Op', CONTACT_EMAIL: 'op@example.com' });
   assert.equal(ok.secureCookies, true);
   assert.equal(ok.dbSsl, 'verify');

@@ -1,0 +1,10 @@
+run at 2026-12-17T16:16:46Z
+found 0 vulnerabilities
+--- omit=dev
+found 0 vulnerabilities
+--- outdated
+Package     Current  Wanted  Latest  Location                 Depended by
+playwright   1.63.0  1.63.0  1.66.0  node_modules/playwright  under-the-tree
+--- signatures
+npm error Failed to download
+npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-17T16_16_48_943Z-debug-0.log

@@ -178,26 +178,51 @@ test('CSRF and form-token rules apply to gifts', async () => {
   assert.match(fast.text, /keep my words/, 'what they wrote is kept');
 });
 
-test('rate limit: 30 gifts per network per 10 minutes, then 429 with Retry-After', async () => {
+test('rate limit: over 20 gifts per network in 10 minutes needs a solved challenge; over 120 is refused (429)', async () => {
   const { slug: s2 } = await createTree(t, client(t.base));
   const c = client(t.base, { ip: '192.0.2.50' });
   const statuses = [];
-  for (let i = 0; i < 31; i++) statuses.push((await placeGift(t, c, s2, { message: `note ${i}` })).status);
-  assert.deepEqual(statuses.slice(0, 30), Array(30).fill(303));
-  assert.equal(statuses[30], 429);
-  const r = await placeGift(t, c, s2, { message: 'one more' });
-  assert.ok(Number(r.headers.get('retry-after')) > 0);
-  assert.equal(await count(s2), 30);
-  assert.equal((await placeGift(t, client(t.base, { ip: '192.0.2.51' }), s2, { message: 'different network' })).status, 303);
+  for (let i = 0; i < 20; i++) statuses.push((await placeGift(t, c, s2, { message: `note ${i}` })).status);
+  assert.deepEqual(statuses, Array(20).fill(303));
+  const challenged = await placeGift(t, c, s2, { message: 'needs a puzzle' });
+  assert.equal(challenged.status, 429);
+  assert.match(challenged.text, /keep this page open for a few seconds/);
+  assert.match(challenged.text, /needs a puzzle/, 'what they wrote is kept');
+  assert.equal(await count(s2), 20, 'nothing stored without a solution');
+  // the refused attempt above counted too: 21 requests so far, the hard limit is 120
+  for (let i = 0; i < 99; i++) assert.equal((await placeGift(t, c, s2, { message: `solved ${i}`, solve: true })).status, 303, `gift ${i + 21}`);
+  const hard = await placeGift(t, c, s2, { message: 'one too many', solve: true });
+  assert.equal(hard.status, 429);
+  assert.ok(Number(hard.headers.get('retry-after')) > 0);
+  assert.equal(await count(s2), 119);
+  // P3-02: the busy tree is not blocked for genuine senders; past the per-tree
+  // soft limit they just solve the puzzle their page already computed
+  const other = client(t.base, { ip: '192.0.2.51' });
+  assert.equal((await placeGift(t, other, s2, { message: 'different network' })).status, 429);
+  assert.equal((await placeGift(t, other, s2, { message: 'different network', solve: true })).status, 303);
 });
 
 test('rate limit: IPv6 addresses in the same /64 share a budget', async () => {
   const { slug: s3 } = await createTree(t, client(t.base));
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 20; i++) {
     const r = await placeGift(t, client(t.base, { ip: `2001:db8:1:2::${(i + 1).toString(16)}` }), s3, { message: `v6 ${i}` });
     assert.equal(r.status, 303);
   }
   assert.equal((await placeGift(t, client(t.base, { ip: '2001:db8:1:2:ffff::9' }), s3, { message: 'v6 more' })).status, 429);
+  assert.equal((await placeGift(t, client(t.base, { ip: '2001:db8:1:3::9' }), s3, { message: 'next /64' })).status, 303);
+});
+
+test('P3-03: many people sending the same popular message are never refused', async () => {
+  const { slug: s6 } = await createTree(t, client(t.base));
+  const results = [];
+  for (let i = 0; i < 25; i++) {
+    const c = client(t.base, { ip: `192.0.2.${100 + i}` });
+    let r = await placeGift(t, c, s6, { message: 'Merry Christmas!' });
+    if (r.status === 429) r = await placeGift(t, c, s6, { message: 'Merry Christmas!', solve: true });
+    results.push(r.status);
+  }
+  assert.deepEqual(results, Array(25).fill(303));
+  assert.equal(await count(s6), 25);
 });
 
 test('a suspended tree looks like a missing one', async () => {

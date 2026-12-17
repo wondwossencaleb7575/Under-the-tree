@@ -4,6 +4,7 @@
     <h1 class="h1">Recover my tree</h1>
     <p class="lede-sm">Enter the recovery key you saved when you made your tree. It starts with <span class="mono">UTT1-</span>.</p>
   </header>
+  <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
   <form class="form card" method="post" action="/recover" novalidate data-once>
     <input type="hidden" name="form_token" value="<%= formToken %>">
     <% if (error) { %><p class="alert alert-error" role="alert" id="err-recovery_key"><%= error %></p><% } %>

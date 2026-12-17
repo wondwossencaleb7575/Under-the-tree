@@ -114,6 +114,9 @@ export function createApp({ config, store }) {
     if (err instanceof AppError) e = err;
     else if (err?.type === 'entity.too.large') e = new AppError(413, 'too_large', 'That was too much to fit in one gift. Please shorten it and try again.');
     else if (err?.type === 'entity.parse.failed' || err?.type === 'parameters.too.many') e = new AppError(400, 'bad_request', "We couldn't read that request.");
+    // other client errors raised by Express or its parsers (e.g. a malformed
+    // %-escape in the URL: P3-10) are the client's mistake, not ours
+    else if (Number.isInteger(err?.status) && err.status >= 400 && err.status < 500) e = new AppError(400, 'bad_request', "We couldn't read that request.");
     else {
       e = new AppError(500, 'server_error', 'Something went wrong on our side. Please try again in a moment.');
       log('error', { event: 'unhandled_error', reqId: /** @type {any} */ (req).id, route: routePattern(req), errName: err?.name, errCode: err?.code });
