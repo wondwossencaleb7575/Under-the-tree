@@ -49,6 +49,11 @@ const INVENTORY = [
   ['POST', '/my-tree/sign-out', 'owner', 401],
   ['POST', '/my-tree/sign-out-everywhere', 'owner', 401],
   ['POST', '/my-tree/delete', 'owner', 401],
+  ['GET', '/my-tree/open', 'owner', 303],
+  ['GET', '/my-tree/open/:id', 'owner', 303],
+  ['POST', '/my-tree/open/:id', 'owner', 401],
+  ['POST', '/my-tree/open/:id/report', 'owner', 401],
+  ['GET', '/my-tree/memories', 'owner', 303],
   ['GET', '/admin', 'admin', 200],
   ['POST', '/admin/login', 'public', 401],
   ['POST', '/admin/sign-out', 'admin', 401],
@@ -66,6 +71,7 @@ const tokenFor = (method, p) => {
   if (method !== 'POST') return undefined;
   if (p === '/create') return mint(t.config, 'create', 'create');
   if (p.startsWith('/send/')) return mint(t.config, 'gift', owner.slug);
+  if (p.startsWith('/my-tree/open')) return mint(t.config, 'open', owner.treeId);
   if (p.endsWith('/report')) return mint(t.config, 'report', owner.slug);
   if (p === '/recover') return mint(t.config, 'recover', 'recover');
   if (p === '/admin/login') return mint(t.config, 'admin-login', 'login');

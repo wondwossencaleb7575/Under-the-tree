@@ -1,0 +1,37 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-memories' }) %>
+<div class="narrow">
+  <header class="page-head center">
+    <p class="eyebrow">Christmas 2026</p>
+    <h1 class="h1" tabindex="-1" data-autofocus><%= tree.display_name %>'s memory book</h1>
+    <p class="lede-sm"><%= plural(opened, 'gift', 'gifts') %> opened<% if (opened < total) { %>, <%= total - opened %> still wrapped<% } %>. Come back and read them any time until your tree is deleted.</p>
+  </header>
+  <% if (gifts.length === 0) { %>
+  <p class="center lede-sm">Your memory book fills up as you open your gifts.</p>
+  <% } else { %>
+  <ol class="memory-list" start="<%= startIndex + 1 %>">
+    <% gifts.forEach((g) => { %>
+    <li class="card memory">
+      <div class="memory-head">
+        <%- svg.gift({ shape: g.box.shape, color: g.box.wrapping_color, ribbon: g.box.ribbon, pattern: g.box.pattern, className: 'gift-mini' }) %>
+        <p class="eyebrow"><%= g.categoryLabel %></p>
+      </div>
+      <p class="gift-message serif" dir="auto"><%= g.message %></p>
+      <p class="gift-from"><% if (g.anonymous) { %>From someone who chose to stay anonymous<% } else { %>From <strong dir="auto"><%= g.sender %></strong><% } %></p>
+      <p class="small"><a class="link" href="/my-tree/open/<%= g.id %>">Open on its own page</a></p>
+    </li>
+    <% }) %>
+  </ol>
+  <% if (pages > 1) { %>
+  <nav class="pager" aria-label="Pages of the memory book">
+    <% if (page > 1) { %><a class="btn btn-ghost" href="/my-tree/memories?page=<%= page - 1 %>" rel="prev">Previous</a><% } %>
+    <span class="muted">Page <%= page %> of <%= pages %></span>
+    <% if (page < pages) { %><a class="btn btn-ghost" href="/my-tree/memories?page=<%= page + 1 %>" rel="next">Next</a><% } %>
+  </nav>
+  <% } %>
+  <% } %>
+  <div class="cta-row center">
+    <% if (opened < total) { %><a class="btn btn-gold" href="/my-tree/open">Open more gifts</a><% } %>
+    <a class="btn btn-ghost" href="/my-tree">Back to my tree</a>
+  </div>
+</div>
+<%- include('partials/foot') %>

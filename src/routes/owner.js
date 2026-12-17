@@ -62,6 +62,8 @@ export function ownerRoutes({ config, store }) {
     if (!tree) throw signedOut();
     const [boxes, zones, events] = await Promise.all([store.giftBoxes(tree.id, BOX_LIMIT), store.timezones(), store.ownerEvents(owner.tokenHash, 8)]);
     const timing = treeTiming(tree);
+    // after the reveal: how many have been opened (database-checked, own tree only)
+    const reveal = timing.revealed ? await store.ownerGiftSummary(owner.tokenHash) : null;
     const publicUrl = treeUrl(config.appOrigin, tree.slug);
     privatePage(res);
     res.status(status).render('my-tree', {
@@ -75,6 +77,7 @@ export function ownerRoutes({ config, store }) {
       boxes,
       extraBoxes: Math.max(0, tree.gift_count - boxes.length),
       timing,
+      reveal,
       zones: timezoneGroups(zones),
       timezoneLocked: tree.gift_count > 0 || timing.revealed,
       keyConfirmed: owner.keyConfirmed,

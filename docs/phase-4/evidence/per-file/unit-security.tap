@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: TOTP: RFC 6238 SHA-1 test vectors (last 6 digits)
+ok 1 - TOTP: RFC 6238 SHA-1 test vectors (last 6 digits)
+  ---
+  duration_ms: 1.574029
+  type: 'test'
+  ...
+# Subtest: TOTP: one step of drift either way, codes work once (step must increase), junk refused
+ok 2 - TOTP: one step of drift either way, codes work once (step must increase), junk refused
+  ---
+  duration_ms: 1.674952
+  type: 'test'
+  ...
+# Subtest: TOTP secret is stored encrypted and bound to its admin (AAD)
+ok 3 - TOTP secret is stored encrypted and bound to its admin (AAD)
+  ---
+  duration_ms: 0.80319
+  type: 'test'
+  ...
+# Subtest: admin passwords: scrypt verifier, constant-time check, bounded parameters, length policy
+ok 4 - admin passwords: scrypt verifier, constant-time check, bounded parameters, length policy
+  ---
+  duration_ms: 327.155376
+  type: 'test'
+  ...
+# Subtest: proof-of-work: bound to the form token, nonce format strict, difficulty enforced, replay id stable
+ok 5 - proof-of-work: bound to the form token, nonce format strict, difficulty enforced, replay id stable
+  ---
+  duration_ms: 47.907187
+  type: 'test'
+  ...
+# Subtest: rate-limit arithmetic: hard limits refuse above the limit, soft limits flag, peeks count the current request
+ok 6 - rate-limit arithmetic: hard limits refuse above the limit, soft limits flag, peeks count the current request
+  ---
+  duration_ms: 0.727083
+  type: 'test'
+  ...
+# Subtest: cron bearer check is exact and constant-time
+ok 7 - cron bearer check is exact and constant-time
+  ---
+  duration_ms: 0.358538
+  type: 'test'
+  ...
+# Subtest: P3-04: TLS settings inside database URLs are refused or stripped; TLS comes only from explicit modes
+ok 8 - P3-04: TLS settings inside database URLs are refused or stripped; TLS comes only from explicit modes
+  ---
+  duration_ms: 2.653953
+  type: 'test'
+  ...
+# Subtest: config: CRON_SECRET and POW_BITS are validated
+ok 9 - config: CRON_SECRET and POW_BITS are validated
+  ---
+  duration_ms: 1.220612
+  type: 'test'
+  ...
+# Subtest: admin tree lookup accepts a slug or a full link and nothing else
+ok 10 - admin tree lookup accepts a slug or a full link and nothing else
+  ---
+  duration_ms: 0.572204
+  type: 'test'
+  ...
+# Subtest: reporter references are keyed 32-byte hashes, the same for one network, never the address
+ok 11 - reporter references are keyed 32-byte hashes, the same for one network, never the address
+  ---
+  duration_ms: 4.831504
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 523.440215

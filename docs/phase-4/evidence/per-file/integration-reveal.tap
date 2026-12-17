@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: one second before the reveal: every reveal page is sealed (403), whatever the client claims
+ok 1 - one second before the reveal: every reveal page is sealed (403), whatever the client claims
+  ---
+  duration_ms: 437.096158
+  type: 'test'
+  ...
+# Subtest: no session: reveal pages send you to /my-tree, reveal actions are refused (401)
+ok 2 - no session: reveal pages send you to /my-tree, reveal actions are refused (401)
+  ---
+  duration_ms: 19.761342
+  type: 'test'
+  ...
+# Subtest: at the exact reveal instant: the boxes are listed with wrapping only; a wrapped gift shows no content
+ok 3 - at the exact reveal instant: the boxes are listed with wrapping only; a wrapped gift shows no content
+  ---
+  duration_ms: 32.860482
+  type: 'test'
+  ...
+# Subtest: unwrapping: the message appears, signed gifts show the sender, anonymous ones never do; reopening works
+ok 4 - unwrapping: the message appears, signed gifts show the sender, anonymous ones never do; reopening works
+  ---
+  duration_ms: 43.280141
+  type: 'test'
+  ...
+# Subtest: the memory book lists opened gifts in the order they were opened, with safe display
+ok 5 - the memory book lists opened gifts in the order they were opened, with safe display
+  ---
+  duration_ms: 8.232344
+  type: 'test'
+  ...
+# Subtest: HTML in a message is shown as text, never run
+ok 6 - HTML in a message is shown as text, never run
+  ---
+  duration_ms: 39.841777
+  type: 'test'
+  ...
+# Subtest: another owner gets nothing from A's gifts: 404, nothing opened, nothing reported
+ok 7 - another owner gets nothing from A's gifts: 404, nothing opened, nothing reported
+  ---
+  duration_ms: 63.355546
+  type: 'test'
+  ...
+# Subtest: reporting a gift after the reveal: stored for moderators, shown to the owner, nothing about the sender
+ok 8 - reporting a gift after the reveal: stored for moderators, shown to the owner, nothing about the sender
+  ---
+  duration_ms: 26.733238
+  type: 'test'
+  ...
+# Subtest: a gift removed by moderators disappears from the owner's list, page and memory book
+ok 9 - a gift removed by moderators disappears from the owner's list, page and memory book
+  ---
+  duration_ms: 21.453461
+  type: 'test'
+  ...
+# Subtest: double open: five simultaneous unwraps of one gift all land on it, one opening time
+ok 10 - double open: five simultaneous unwraps of one gift all land on it, one opening time
+  ---
+  duration_ms: 38.889089
+  type: 'test'
+  ...
+# Subtest: a tree with no gifts gets a kind page at the reveal, not an error
+ok 11 - a tree with no gifts gets a kind page at the reveal, not an error
+  ---
+  duration_ms: 26.078995
+  type: 'test'
+  ...
+# Subtest: pagination: 30 gifts over two pages of boxes, every gift exactly once
+ok 12 - pagination: 30 gifts over two pages of boxes, every gift exactly once
+  ---
+  duration_ms: 40.120651
+  type: 'test'
+  ...
+# Subtest: P4-09: counts returned to concurrent senders come from the database after their own insert
+ok 13 - P4-09: counts returned to concurrent senders come from the database after their own insert
+  ---
+  duration_ms: 40.426534
+  type: 'test'
+  ...
+# Subtest: P4-07: a tree deleted while a gift is on its way gives "tree not found" (404), not a server error
+ok 14 - P4-07: a tree deleted while a gift is on its way gives "tree not found" (404), not a server error
+  ---
+  duration_ms: 25.704263
+  type: 'test'
+  ...
+# Subtest: P4-10: database unreachable gives 503 with Retry-After and a request id; no internals
+ok 15 - P4-10: database unreachable gives 503 with Retry-After and a request id; no internals
+  ---
+  duration_ms: 16.099144
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1053.511554

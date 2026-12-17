@@ -3,7 +3,7 @@
   <header class="page-head">
     <p class="eyebrow">My tree</p>
     <h1 class="h1"><%= tree.display_name %>'s Christmas tree</h1>
-    <p class="lede-sm"><strong><%= plural(tree.gift_count, 'sealed gift', 'sealed gifts') %></strong> under your tree. <a class="link" href="/tree/<%= tree.slug %>">View public page</a></p>
+    <p class="lede-sm"><strong><%= plural(tree.gift_count, timing.revealed ? 'gift' : 'sealed gift', timing.revealed ? 'gifts' : 'sealed gifts') %></strong> under your tree. <a class="link" href="/tree/<%= tree.slug %>">View public page</a></p>
   </header>
   <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
   <% if (suspended) { %>
@@ -31,10 +31,21 @@
           <p class="preview-name serif" data-preview-out="name" data-fallback="Your tree"><%= values.display_name %></p>
           <p class="preview-greeting" data-preview-out="greeting"><%= values.greeting || '' %></p>
         </div>
-        <% if (timing.revealed) { %>
-          <p class="alert alert-info">Merry Christmas! Opening your gifts arrives in the next update.</p>
+        <% if (timing.revealed && reveal) { %>
+          <div class="card reveal-card center">
+            <p class="eyebrow">Merry Christmas!</p>
+            <% if (reveal.total === 0) { %>
+            <p>No gifts were left under your tree this year. Thank you for sharing it.</p>
+            <% } else { %>
+            <p>You've opened <strong><%= reveal.opened %></strong> of <strong><%= plural(reveal.total, 'gift', 'gifts') %></strong>.</p>
+            <div class="cta-row center">
+              <a class="btn btn-gold" href="/my-tree/open"><%= reveal.opened < reveal.total ? 'Open your gifts' : 'See your gifts' %></a>
+              <% if (reveal.opened > 0) { %><a class="btn btn-ghost" href="/my-tree/memories">Memory book</a><% } %>
+            </div>
+            <% } %>
+          </div>
         <% } else { %>
-          <%- include('partials/countdown', { cd: { ...timing, label: 'Your gifts open in' } }) %>
+          <%- include('partials/countdown', { cd: { ...timing, label: 'Your gifts open in', statusUrl: `/api/trees/${tree.slug}` } }) %>
         <% } %>
       </div>
     </div>

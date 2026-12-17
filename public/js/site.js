@@ -61,24 +61,77 @@
   }
   $$('.scene').forEach(snow);
 
-  // ---------- countdowns (server clock, so a wrong phone clock can't skew it) ----------
+  // ---------- countdowns ----------
+  // Informational only: the server decides when gifts open. The countdown runs
+  // on the server's clock (so a wrong phone clock can't skew it), never shows
+  // negative numbers, catches up after the device sleeps, and at zero asks the
+  // server whether the reveal has really been reached before showing it (P4-12).
   $$('[data-countdown]').forEach((el) => {
-    const skew = Date.parse(el.dataset.serverNow) - Date.now();
+    let skew = Date.parse(el.dataset.serverNow) - Date.now();
     const reveal = el.hasAttribute('data-local-christmas') ? new Date(2026, 11, 25, 0, 0, 0).getTime() : Date.parse(el.dataset.revealAt);
+    if (!Number.isFinite(reveal) || !Number.isFinite(skew)) return;
+    const statusUrl = el.dataset.statusUrl;
+    const refreshTo = el.dataset.refreshTo;
     const out = { days: el.querySelector('[data-cd="days"]'), hours: el.querySelector('[data-cd="hours"]'), minutes: el.querySelector('[data-cd="minutes"]'), seconds: el.querySelector('[data-cd="seconds"]') };
     const units = el.querySelector('.countdown-units');
     const done = el.querySelector('[data-cd-done]');
     const pad = (n) => String(n).padStart(2, '0');
-    function tick() {
-      const left = Math.max(0, Math.floor((reveal - (Date.now() + skew)) / 1000));
-      if (left === 0) { units.hidden = true; done.hidden = false; return; }
+    const secondsLeft = () => Math.max(0, Math.floor((reveal - (Date.now() + skew)) / 1000));
+    let timer = 0;
+    let checking = false;
+    let tries = 0;
+    let hiddenAt = 0;
+    function show(left) {
       out.days.textContent = String(Math.floor(left / 86400));
       out.hours.textContent = pad(Math.floor((left % 86400) / 3600));
       out.minutes.textContent = pad(Math.floor((left % 3600) / 60));
       out.seconds.textContent = pad(left % 60);
-      setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
     }
-    if (Number.isFinite(reveal) && Number.isFinite(skew)) tick();
+    function finish() { units.hidden = true; done.hidden = false; }
+    function tick() {
+      clearTimeout(timer);
+      const left = secondsLeft();
+      show(left);
+      if (left > 0) {
+        timer = setTimeout(tick, 1000 - ((Date.now() + skew) % 1000) + 5);
+        return;
+      }
+      if (statusUrl) check();
+      else finish();
+    }
+    async function check() {
+      if (checking) return;
+      checking = true;
+      clearTimeout(timer);
+      try {
+        const r = await fetch(statusUrl, { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } });
+        if (!r.ok) throw new Error('status');
+        const j = await r.json();
+        const now = Date.parse(j.serverNow);
+        if (Number.isFinite(now)) skew = now - Date.now();
+        if (j.revealed === true) {
+          finish();
+          if (refreshTo) window.location.assign(refreshTo);
+          else window.location.reload();
+          return;
+        }
+        checking = false;
+        if (secondsLeft() > 0) { tries = 0; tick(); return; }
+      } catch {
+        checking = false;
+      }
+      // not yet, or no answer: ask again, a little less often each time
+      tries += 1;
+      timer = setTimeout(check, Math.min(60_000, 1000 * 2 ** Math.min(tries, 6)));
+    }
+    // Timers are slowed or paused while a tab sleeps: catch up as soon as it
+    // is visible again, and re-read the server clock after a long sleep.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (statusUrl && hiddenAt && Date.now() - hiddenAt > 60_000) check();
+      else if (!checking) tick();
+    });
+    tick();
   });
 
   // ---------- copy, share and download ----------

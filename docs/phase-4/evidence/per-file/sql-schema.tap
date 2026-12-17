@@ -1,0 +1,210 @@
+TAP version 13
+# Subtest: database rules (migration 0001, as utt_app)
+    # Subtest: C01 every allowlisted zone yields a reveal inside the CHECK bounds
+    ok 1 - C01 every allowlisted zone yields a reveal inside the CHECK bounds
+      ---
+      duration_ms: 25.296461
+      type: 'test'
+      ...
+    # Subtest: C02 POSIX and abbreviation strings are not allowlisted
+    ok 2 - C02 POSIX and abbreviation strings are not allowlisted
+      ---
+      duration_ms: 3.446669
+      type: 'test'
+      ...
+    # Subtest: C03/C04 reveal_at is midnight on 25 Dec in the owner timezone
+    ok 3 - C03/C04 reveal_at is midnight on 25 Dec in the owner timezone
+      ---
+      duration_ms: 0.41551
+      type: 'test'
+      ...
+    # Subtest: C05 a POSIX timezone is rejected on insert
+    ok 4 - C05 a POSIX timezone is rejected on insert
+      ---
+      duration_ms: 1.795467
+      type: 'test'
+      ...
+    # Subtest: C06 the app role cannot write reveal_at (insert or update)
+    ok 5 - C06 the app role cannot write reveal_at (insert or update)
+      ---
+      duration_ms: 0.990373
+      type: 'test'
+      ...
+    # Subtest: C07 the app role cannot read owner_key_hash or key_confirmed_at
+    ok 6 - C07 the app role cannot read owner_key_hash or key_confirmed_at
+      ---
+      duration_ms: 0.913238
+      type: 'test'
+      ...
+    # Subtest: the app role cannot UPDATE or DELETE trees or gifts directly
+    ok 7 - the app role cannot UPDATE or DELETE trees or gifts directly
+      ---
+      duration_ms: 2.214385
+      type: 'test'
+      ...
+    # Subtest: the app role cannot read or modify sessions or rate limits directly
+    ok 8 - the app role cannot read or modify sessions or rate limits directly
+      ---
+      duration_ms: 2.418292
+      type: 'test'
+      ...
+    # Subtest: C08 an anonymous gift can never carry a sender name; a signed one must
+    ok 9 - C08 an anonymous gift can never carry a sender name; a signed one must
+      ---
+      duration_ms: 3.577538
+      type: 'test'
+      ...
+    # Subtest: C09 the same idempotency key stores one gift
+    ok 10 - C09 the same idempotency key stores one gift
+      ---
+      duration_ms: 3.908965
+      type: 'test'
+      ...
+    # Subtest: C10-C12 the app role cannot read message, sender, anonymity or category
+    ok 11 - C10-C12 the app role cannot read message, sender, anonymity or category
+      ---
+      duration_ms: 3.430103
+      type: 'test'
+      ...
+    # Subtest: C13 the timezone locks once gifts exist
+    ok 12 - C13 the timezone locks once gifts exist
+      ---
+      duration_ms: 1.815444
+      type: 'test'
+      ...
+    # Subtest: owner_update_tree changes only the session tree, and validates enums
+    ok 13 - owner_update_tree changes only the session tree, and validates enums
+      ---
+      duration_ms: 4.948548
+      type: 'test'
+      ...
+    # Subtest: owner_session resolves only valid sessions
+    ok 14 - owner_session resolves only valid sessions
+      ---
+      duration_ms: 3.776636
+      type: 'test'
+      ...
+    # Subtest: session expiry is capped at 60 days
+    ok 15 - session expiry is capped at 60 days
+      ---
+      duration_ms: 2.104009
+      type: 'test'
+      ...
+    # Subtest: C14 sealed: nothing comes out on 17 Dec
+    ok 16 - C14 sealed: nothing comes out on 17 Dec
+      ---
+      duration_ms: 1.947648
+      type: 'test'
+      ...
+    # Subtest: C15/C16 sealed one second before Addis midnight, and gifts still accepted
+    ok 17 - C15/C16 sealed one second before Addis midnight, and gifts still accepted
+      ---
+      duration_ms: 5.711294
+      type: 'test'
+      ...
+    # Subtest: C17-C20 opens at Addis midnight, own tree only, anonymous gifts have no sender
+    ok 18 - C17-C20 opens at Addis midnight, own tree only, anonymous gifts have no sender
+      ---
+      duration_ms: 6.208376
+      type: 'test'
+      ...
+    # Subtest: C21 gifts are refused from the reveal moment
+    ok 19 - C21 gifts are refused from the reveal moment
+      ---
+      duration_ms: 1.586357
+      type: 'test'
+      ...
+    # Subtest: suspended trees refuse gifts
+    ok 20 - suspended trees refuse gifts
+      ---
+      duration_ms: 4.407855
+      type: 'test'
+      ...
+    # Subtest: C22 sign-out revokes the session
+    ok 21 - C22 sign-out revokes the session
+      ---
+      duration_ms: 3.040027
+      type: 'test'
+      ...
+    # Subtest: C23/C24 recovery: correct key hash starts a session, wrong one does not
+    ok 22 - C23/C24 recovery: correct key hash starts a session, wrong one does not
+      ---
+      duration_ms: 2.45938
+      type: 'test'
+      ...
+    # Subtest: key rotation: old key stops working, other sessions are revoked, caller stays
+    ok 23 - key rotation: old key stops working, other sessions are revoked, caller stays
+      ---
+      duration_ms: 8.283255
+      type: 'test'
+      ...
+    # Subtest: confirm key saved flips only the session tree
+    ok 24 - confirm key saved flips only the session tree
+      ---
+      duration_ms: 2.034555
+      type: 'test'
+      ...
+    # Subtest: C25 rate limits: counted and peeked windows, batched (apply_rate_limits)
+    ok 25 - C25 rate limits: counted and peeked windows, batched (apply_rate_limits)
+      ---
+      duration_ms: 5.738733
+      type: 'test'
+      ...
+    # Subtest: delete tree cascades to gifts and sessions; only via the session
+    ok 26 - delete tree cascades to gifts and sessions; only via the session
+      ---
+      duration_ms: 3.914251
+      type: 'test'
+      ...
+    # Subtest: Supabase-style API roles get nothing (simulated anon role)
+    ok 27 - Supabase-style API roles get nothing (simulated anon role)
+      ---
+      duration_ms: 8.289745
+      type: 'test'
+      ...
+    1..27
+ok 1 - database rules (migration 0001, as utt_app)
+  ---
+  duration_ms: 268.292934
+  type: 'suite'
+  ...
+# Subtest: mutation checks: the tests above fail when a rule is removed
+    # Subtest: M1 granting message_enc to the app role makes it readable
+    ok 1 - M1 granting message_enc to the app role makes it readable
+      ---
+      duration_ms: 131.308474
+      type: 'test'
+      ...
+    # Subtest: M2 removing the timezone allowlist check lets XXX-20 through (caught by CHECK bounds)
+    ok 2 - M2 removing the timezone allowlist check lets XXX-20 through (caught by CHECK bounds)
+      ---
+      duration_ms: 132.242776
+      type: 'test'
+      ...
+    # Subtest: M3 dropping the anonymity CHECK lets a named anonymous gift in
+    ok 3 - M3 dropping the anonymity CHECK lets a named anonymous gift in
+      ---
+      duration_ms: 129.533301
+      type: 'test'
+      ...
+    # Subtest: M4 removing the reveal condition lets sealed gifts out early
+    ok 4 - M4 removing the reveal condition lets sealed gifts out early
+      ---
+      duration_ms: 155.8356
+      type: 'test'
+      ...
+    1..4
+ok 2 - mutation checks: the tests above fail when a rule is removed
+  ---
+  duration_ms: 549.360918
+  type: 'suite'
+  ...
+1..2
+# tests 31
+# suites 2
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 897.621891

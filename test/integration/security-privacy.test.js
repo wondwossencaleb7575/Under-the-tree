@@ -174,7 +174,9 @@ test('cached responses: private pages are never stored, public pages never share
 
 test('background jobs reveal nothing: the purge returns counts only', async () => {
   const out = await t.store.purgeExpired();
-  for (const [k, v] of Object.entries(out)) {
+  assert.deepEqual(Object.keys(out).sort(), ['calls', 'done', 'totals']);
+  assert.equal(typeof out.done, 'boolean');
+  for (const [k, v] of Object.entries(out.totals)) {
     assert.match(k, /^[a-z_]+$/);
     assert.equal(typeof v, 'number');
   }

@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: slugs: 12 Crockford characters, no collisions in 20k draws
+ok 1 - slugs: 12 Crockford characters, no collisions in 20k draws
+  ---
+  duration_ms: 34.256906
+  type: 'test'
+  ...
+# Subtest: slugs: every alphabet character appears (not predictable or biased to a subset)
+ok 2 - slugs: every alphabet character appears (not predictable or biased to a subset)
+  ---
+  duration_ms: 7.584074
+  type: 'test'
+  ...
+# Subtest: recovery keys: 160 bits, display form round-trips, typos normalised
+ok 3 - recovery keys: 160 bits, display form round-trips, typos normalised
+  ---
+  duration_ms: 0.405599
+  type: 'test'
+  ...
+# Subtest: owner key hash depends on the server pepper
+ok 4 - owner key hash depends on the server pepper
+  ---
+  duration_ms: 1.568078
+  type: 'test'
+  ...
+# Subtest: form tokens: purpose, scope, age and signature are all enforced
+ok 5 - form tokens: purpose, scope, age and signature are all enforced
+  ---
+  duration_ms: 1.167197
+  type: 'test'
+  ...
+# Subtest: message encryption: AES-256-GCM round trip, bound to tree, gift and field
+ok 6 - message encryption: AES-256-GCM round trip, bound to tree, gift and field
+  ---
+  duration_ms: 1.244272
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 118.59898

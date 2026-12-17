@@ -66,6 +66,7 @@ export function publicTreeRoutes({ config, store }) {
       boxes: boxes.map((b) => ({ shape: b.shape, color: b.wrapping_color, ribbon: b.ribbon, pattern: b.pattern })),
       revealAt: t.revealAtIso,
       serverNow: t.serverNowIso,
+      revealed: t.revealed,
       acceptingGifts: t.accepting,
     });
   });

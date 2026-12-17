@@ -1,0 +1,47 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-gift' }) %>
+<div class="narrow center">
+  <% if (!opened) { %>
+  <p class="eyebrow">A gift for you</p>
+  <div class="gift-pedestal gift-wrapped" data-decor="<%= tree.gift_decor %>"><%- svg.gift({ shape: gift.box.shape, color: gift.box.wrapping_color, ribbon: gift.box.ribbon, pattern: gift.box.pattern, className: 'gift-preview' }) %></div>
+  <h1 class="h1" tabindex="-1" data-autofocus>Someone left this under your tree</h1>
+  <form method="post" action="/my-tree/open/<%= gift.id %>" data-once>
+    <input type="hidden" name="form_token" value="<%= formToken %>">
+    <button class="btn btn-gold btn-lg" type="submit" data-busy-label="Unwrapping…">Unwrap this gift</button>
+  </form>
+  <% } else { %>
+  <article class="card gift-card<%= justOpened ? ' is-unwrapping' : '' %>" aria-labelledby="gift-h">
+    <div class="gift-card-box" aria-hidden="true"><%- svg.gift({ shape: gift.box.shape, color: gift.box.wrapping_color, ribbon: gift.box.ribbon, pattern: gift.box.pattern, className: 'gift-mini' }) %></div>
+    <p class="eyebrow"><%= gift.categoryLabel %></p>
+    <h1 class="h3 sr-only" id="gift-h" tabindex="-1" data-autofocus>Your gift</h1>
+    <p class="gift-message serif" dir="auto"><%= gift.message %></p>
+    <p class="gift-from"><% if (gift.anonymous) { %>From someone who chose to stay anonymous<% } else { %>From <strong dir="auto"><%= gift.sender %></strong><% } %></p>
+  </article>
+  <% if (reported) { %>
+  <p class="alert alert-info" role="status">You reported this gift. Our moderators will look at it. We don't tell the sender.</p>
+  <% } else { %>
+  <details class="card report-gift">
+    <summary>Something wrong with this gift? Report it</summary>
+    <form class="form" method="post" action="/my-tree/open/<%= gift.id %>/report" novalidate data-once>
+      <input type="hidden" name="form_token" value="<%= formToken %>">
+      <fieldset class="field">
+        <legend class="label">What's the problem?</legend>
+        <% reasons.forEach((r) => { %>
+        <label class="check"><input type="radio" name="reason" value="<%= r.value %>" required><span><%= r.label %></span></label>
+        <% }) %>
+      </fieldset>
+      <div class="field">
+        <label class="label" for="note">Anything else we should know? <span class="muted">(optional)</span></label>
+        <textarea class="input" id="note" name="note" rows="3" maxlength="<%= noteMax %>" data-counter="<%= noteMax %>"></textarea>
+      </div>
+      <p class="small muted">Our moderators can read a reported gift while they review it. If someone is in immediate danger, contact your local emergency services.</p>
+      <button class="btn btn-danger" type="submit" data-busy-label="Sending…">Send report</button>
+    </form>
+  </details>
+  <% } %>
+  <% } %>
+  <div class="cta-row center">
+    <a class="btn btn-ghost" href="/my-tree/open">All your gifts</a>
+    <% if (opened) { %><a class="btn btn-ghost" href="/my-tree/memories">Memory book</a><% } %>
+  </div>
+</div>
+<%- include('partials/foot') %>

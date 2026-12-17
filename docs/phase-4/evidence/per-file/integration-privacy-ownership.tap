@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: visitors never receive messages, sender names, keys or internal ids (HTML, JSON, SVG)
+ok 1 - visitors never receive messages, sender names, keys or internal ids (HTML, JSON, SVG)
+  ---
+  duration_ms: 368.115438
+  type: 'test'
+  ...
+# Subtest: the public JSON is an exact allowlist: tree look, count, box designs and times only
+ok 2 - the public JSON is an exact allowlist: tree look, count, box designs and times only
+  ---
+  duration_ms: 6.232412
+  type: 'test'
+  ...
+# Subtest: the tree page renders boxes without fetching or embedding any gift content
+ok 3 - the tree page renders boxes without fetching or embedding any gift content
+  ---
+  duration_ms: 6.818533
+  type: 'test'
+  ...
+# Subtest: the owner cannot read gifts before Christmas either (no page or API returns them)
+ok 4 - the owner cannot read gifts before Christmas either (no page or API returns them)
+  ---
+  duration_ms: 34.475314
+  type: 'test'
+  ...
+# Subtest: after the reveal moment, public pages still never show gift content
+ok 5 - after the reveal moment, public pages still never show gift content
+  ---
+  duration_ms: 46.547018
+  type: 'test'
+  ...
+# Subtest: at rest: messages and names exist only as ciphertext in the database
+ok 6 - at rest: messages and names exist only as ciphertext in the database
+  ---
+  duration_ms: 2.125965
+  type: 'test'
+  ...
+# Subtest: the app database role cannot read ciphertext columns directly
+ok 7 - the app database role cannot read ciphertext columns directly
+  ---
+  duration_ms: 13.799894
+  type: 'test'
+  ...
+# Subtest: logs from creating and gifting contain no message, name, key or raw IP
+ok 8 - logs from creating and gifting contain no message, name, key or raw IP
+  ---
+  duration_ms: 0.373145
+  type: 'test'
+  ...
+# Subtest: the public link is not a credential: without the owner cookie there is no control
+ok 9 - the public link is not a credential: without the owner cookie there is no control
+  ---
+  duration_ms: 17.669244
+  type: 'test'
+  ...
+# Subtest: forged or stolen-looking cookies do not work
+ok 10 - forged or stolen-looking cookies do not work
+  ---
+  duration_ms: 10.681937
+  type: 'test'
+  ...
+# Subtest: owner customisation persists and is scoped to the owner's own tree only
+ok 11 - owner customisation persists and is scoped to the owner's own tree only
+  ---
+  duration_ms: 25.552678
+  type: 'test'
+  ...
+# Subtest: timezone is locked once gifts exist (server and database enforce it)
+ok 12 - timezone is locked once gifts exist (server and database enforce it)
+  ---
+  duration_ms: 9.15842
+  type: 'test'
+  ...
+# Subtest: recovery: the key restores ownership on a new device; wrong keys and floods are refused
+ok 13 - recovery: the key restores ownership on a new device; wrong keys and floods are refused
+  ---
+  duration_ms: 62.441782
+  type: 'test'
+  ...
+# Subtest: a new recovery key revokes the old key and every other device
+ok 14 - a new recovery key revokes the old key and every other device
+  ---
+  duration_ms: 27.347265
+  type: 'test'
+  ...
+# Subtest: key confirmation is recorded only for the owner
+ok 15 - key confirmation is recorded only for the owner
+  ---
+  duration_ms: 7.553465
+  type: 'test'
+  ...
+# Subtest: sign out ends the session in the database, not just in the browser
+ok 16 - sign out ends the session in the database, not just in the browser
+  ---
+  duration_ms: 16.524598
+  type: 'test'
+  ...
+# Subtest: delete removes the tree and every gift, and needs explicit confirmation
+ok 17 - delete removes the tree and every gift, and needs explicit confirmation
+  ---
+  duration_ms: 45.344249
+  type: 'test'
+  ...
+# Subtest: missing-tree probing is rate-limited (slug scanning)
+ok 18 - missing-tree probing is rate-limited (slug scanning)
+  ---
+  duration_ms: 492.024417
+  type: 'test'
+  ...
+# Subtest: security headers on pages, JSON and errors
+ok 19 - security headers on pages, JSON and errors
+  ---
+  duration_ms: 20.380473
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1383.904671

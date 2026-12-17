@@ -13,7 +13,7 @@ import { giftDefs, giftSvg } from './render/gift.js';
 import { HERO_TREE, SAMPLE_BOXES } from './render/samples.js';
 import { sceneSvg } from './render/scenes.js';
 import { treeSvg } from './render/tree.js';
-import { AppError, notFound } from './security/errors.js';
+import { AppError, isDatabaseUnavailable, notFound, serviceUnavailable } from './security/errors.js';
 import { securityHeaders } from './security/headers.js';
 import { clientIp, ipTag } from './security/client-ip.js';
 import { log, routePattern } from './security/logger.js';
@@ -117,7 +117,11 @@ export function createApp({ config, store }) {
     // other client errors raised by Express or its parsers (e.g. a malformed
     // %-escape in the URL: P3-10) are the client's mistake, not ours
     else if (Number.isInteger(err?.status) && err.status >= 400 && err.status < 500) e = new AppError(400, 'bad_request', "We couldn't read that request.");
-    else {
+    // the database is down, overloaded or timed out: say so and when to retry (P4-10)
+    else if (isDatabaseUnavailable(err)) {
+      e = serviceUnavailable();
+      log('error', { event: 'database_unavailable', reqId: /** @type {any} */ (req).id, route: routePattern(req), errCode: err?.code ?? 'connection' });
+    } else {
       e = new AppError(500, 'server_error', 'Something went wrong on our side. Please try again in a moment.');
       log('error', { event: 'unhandled_error', reqId: /** @type {any} */ (req).id, route: routePattern(req), errName: err?.name, errCode: err?.code });
     }
@@ -126,7 +130,7 @@ export function createApp({ config, store }) {
     res.status(e.status);
     const wantsJson = req.path.startsWith('/api/') || req.is('application/json') || (req.headers.accept ?? '').startsWith('application/json');
     if (wantsJson) return res.json({ error: e.code, message: e.publicMessage, requestId: /** @type {any} */ (req).id });
-    return res.render('error', { title: e.status === 404 ? 'Not found' : 'Something went wrong', status: e.status, message: e.publicMessage });
+    return res.render('error', { title: e.status === 404 ? 'Not found' : e.status === 503 ? 'Back in a moment' : 'Something went wrong', status: e.status, message: e.publicMessage });
   });
 
   return app;

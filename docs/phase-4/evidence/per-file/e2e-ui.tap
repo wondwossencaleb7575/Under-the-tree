@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: full journey in a phone-sized browser: create, preview matches saved tree, share, gift, count
+ok 1 - full journey in a phone-sized browser: create, preview matches saved tree, share, gift, count
+  ---
+  duration_ms: 5131.574289
+  type: 'test'
+  ...
+# Subtest: network inspection: nothing a visitor downloads contains gift content
+ok 2 - network inspection: nothing a visitor downloads contains gift content
+  ---
+  duration_ms: 2297.626355
+  type: 'test'
+  ...
+# Subtest: no horizontal scrolling at common widths, on every page
+ok 3 - no horizontal scrolling at common widths, on every page
+  ---
+  duration_ms: 3913.210027
+  type: 'test'
+  ...
+# Subtest: touch targets: buttons, links in nav and choices are at least 44px tall on a phone
+ok 4 - touch targets: buttons, links in nav and choices are at least 44px tall on a phone
+  ---
+  duration_ms: 307.793691
+  type: 'test'
+  ...
+# Subtest: keyboard: skip link, visible focus, radio groups work with arrow keys
+ok 5 - keyboard: skip link, visible focus, radio groups work with arrow keys
+  ---
+  duration_ms: 313.563765
+  type: 'test'
+  ...
+# Subtest: form labels: every visible field has an accessible name
+ok 6 - form labels: every visible field has an accessible name
+  ---
+  duration_ms: 289.912009
+  type: 'test'
+  ...
+# Subtest: front-end validation stops an empty gift before it is sent, and explains why
+ok 7 - front-end validation stops an empty gift before it is sent, and explains why
+  ---
+  duration_ms: 260.454625
+  type: 'test'
+  ...
+# Subtest: choosing "anonymous" means the typed name is not even sent
+ok 8 - choosing "anonymous" means the typed name is not even sent
+  ---
+  duration_ms: 1497.695821
+  type: 'test'
+  ...
+# Subtest: double-clicking "Place Gift" places one gift
+ok 9 - double-clicking "Place Gift" places one gift
+  ---
+  duration_ms: 1484.139533
+  type: 'test'
+  ...
+# Subtest: works without JavaScript: create a tree and leave a gift
+ok 10 - works without JavaScript: create a tree and leave a gift
+  ---
+  duration_ms: 2878.409809
+  type: 'test'
+  ...
+# Subtest: reduced motion: animations and falling snow are switched off
+ok 11 - reduced motion: animations and falling snow are switched off
+  ---
+  duration_ms: 612.867474
+  type: 'test'
+  ...
+# Subtest: many gifts: the page draws at most 48 boxes, stays small and shows "+N more"
+ok 12 - many gifts: the page draws at most 48 boxes, stays small and shows "+N more"
+  ---
+  duration_ms: 348.997897
+  type: 'test'
+  ...
+# Subtest: proof-of-work: on a flagged network the browser solves the puzzle in a worker and the gift goes through
+ok 13 - proof-of-work: on a flagged network the browser solves the puzzle in a worker and the gift goes through
+  ---
+  duration_ms: 1459.773877
+  type: 'test'
+  ...
+# Subtest: proof-of-work without JavaScript: a flagged network gets a clear message, keeps its words, and cannot send (known limitation)
+ok 14 - proof-of-work without JavaScript: a flagged network gets a clear message, keeps its words, and cannot send (known limitation)
+  ---
+  duration_ms: 1486.376917
+  type: 'test'
+  ...
+# Subtest: owner controls and report page work in the browser without console errors
+ok 15 - owner controls and report page work in the browser without console errors
+  ---
+  duration_ms: 3290.385117
+  type: 'test'
+  ...
+# Subtest: moderator sign-in and console render without console errors, on a phone too
+ok 16 - moderator sign-in and console render without console errors, on a phone too
+  ---
+  duration_ms: 1056.618412
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27197.563347

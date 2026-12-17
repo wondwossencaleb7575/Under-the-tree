@@ -1,8 +1,8 @@
-# Under the Tree: API and endpoint inventory (Phase 3)
+# Under the Tree: API and endpoint inventory (Phase 3, updated in Phase 4)
 
-17 December 2026 · branch `phase-3-security`
+17 December 2026 · branch `phase-3-security`; Phase 4 rows (#39–#43) and changed rows (#11, #15, #38) updated on `phase-4-reveal`
 
-This lists every route the app serves: **38 routes** plus static files. The list is enforced by a test: `test/integration/security-api.test.js` → "inventory: every route in the code is in the reviewed list, and nothing else exists". That test reads every `r.get/post/use` in `src/routes/` and fails if a route exists that isn't here. A second test, "inventory: what an anonymous visitor gets from every route", checks each row's *Visitor gets* column against the running app.
+This lists every route the app serves: **43 routes** plus static files. The list is enforced by a test: `test/integration/security-api.test.js` → "inventory: every route in the code is in the reviewed list, and nothing else exists". That test reads every `r.get/post/use` in `src/routes/` and fails if a route exists that isn't here. A second test, "inventory: what an anonymous visitor gets from every route", checks each row's *Visitor gets* column against the running app.
 
 ## Layers every request passes
 
@@ -86,7 +86,7 @@ The "Visitor gets" column is what the inventory test asserts for an anonymous re
 |---|---|---|---|---|---|---|---|---|---|
 | 9 | GET | `/tree/:slug` | visitor (owner sees extra links) | none; `isOwner` is computed from the session, never from input | slug: 12 Crockford characters, else 404 | missingTreePerIp | name, greeting, design, gift count, box designs, reveal time. **No** message, sender, category or status. | private, no-cache; noindex | 200 |
 | 10 | GET | `/tree/:slug/qr.svg` | visitor | none | slug | missingTreePerIp | QR code of the public URL | public 1 day | 200 |
-| 11 | GET | `/api/trees/:slug` | visitor | none | slug | missingTreePerIp | same fields as #9 as JSON (allowlist test) | no-store; noindex | 200 |
+| 11 | GET | `/api/trees/:slug` | visitor | none | slug | missingTreePerIp | same fields as #9 as JSON (allowlist test), plus `revealed` (decided by the database clock; the countdown asks it at zero) | no-store; noindex | 200 |
 
 ### Reports
 
@@ -100,7 +100,7 @@ The "Visitor gets" column is what the inventory test asserts for an anonymous re
 | # | Method | Path | Access | Authorization | Input and validation | Limits | Returns (sensitive?) | Cache | Visitor gets |
 |---|---|---|---|---|---|---|---|---|---|
 | 14 | GET | `/send/:slug` | visitor | none | slug; closed and paused trees show a notice | missingTreePerIp | the form, a `gift` token and the puzzle settings | no-store; noindex | 200 |
-| 15 | POST | `/send/:slug` | visitor | CSRF 1 + token `gift` scoped to the slug (min age 3 s) | message 1–1000 (cleaned); sender ≤ 40 or anonymous (the name is dropped); 4 design enums; idempotency key; honeypot. The database refuses paused, suspended, deleted or revealed trees. | giftPerIp, giftPerIpDay, giftPerTree (soft only), giftGlobal, sameMessage (soft only); suspect | 303 to `/placed`; JSON `{ok, count}`. Message and name are stored encrypted (AES-256-GCM) and never returned. | no-store | 303 |
+| 15 | POST | `/send/:slug` | visitor | CSRF 1 + token `gift` scoped to the slug (min age 3 s) | message 1–1000 (cleaned); sender ≤ 40 or anonymous (the name is dropped); 4 design enums; idempotency key; honeypot. The database refuses paused, suspended, deleted or revealed trees. | giftPerIp, giftPerIpDay, giftPerTree (soft only), giftGlobal, sameMessage (soft only); suspect | 303 to `/placed`; JSON `{ok, giftCount}` counted after the insert. The same idempotency key with different content → 409 `already_placed` (nothing stored; the form comes back with a new key). Tree deleted meanwhile → 404. Database unavailable → 503 + `Retry-After`. Message and name are stored encrypted (AES-256-GCM) and never returned. | no-store | 303 |
 | 16 | GET | `/send/:slug/placed` | visitor | none | slug | missingTreePerIp | confirmation and count | no-store; noindex | 200 |
 
 ### Owner
@@ -120,6 +120,18 @@ The "Visitor gets" column is what the inventory test asserts for an anonymous re
 | 27 | POST | `/my-tree/sign-out-everywhere` | owner | same | none | same | ends **every** session of the tree, this one included; recorded as an event | no-store | 401 |
 | 28 | POST | `/my-tree/delete` | owner | session + token `delete` | `confirm` must be `delete` | same | deletes the tree and its gifts (database cascade) | no-store | 401 |
 
+### Christmas morning (Phase 4)
+
+Every row: the session is checked in the database; the tree comes from the session, never from the URL; the reveal is decided by `utt.reveal_reached()` on the database clock. Before the reveal: **403** with the sealed page (no content fetched). Not signed in: GET → 303 `/my-tree`, POST → 401. A gift of another tree, a removed gift or a malformed id: **404**. Query strings, cookies, headers and client clocks decide nothing.
+
+| # | Method | Path | Access | Authorization | Input and validation | Limits | Returns (sensitive?) | Cache | Visitor gets |
+|---|---|---|---|---|---|---|---|---|---|
+| 39 | GET | `/my-tree/open` | owner, after the reveal | session → `utt.owner_gift_summary`, `utt.owner_gift_boxes` | `page` 1–2000 (else 1); past the last page 404 | none | box designs, gift ids and opened flags, 24 per page; **no content** | no-store; Referrer-Policy same-origin | 303 → `/my-tree` |
+| 40 | GET | `/my-tree/open/:id` | owner, after the reveal | session → `utt.owner_gift` | UUID | none | wrapped: design only. Opened: message, category, and the sender's name if signed ("chose to stay anonymous" otherwise). **Never the placement time.** | no-store; same-origin | 303 → `/my-tree` |
+| 41 | POST | `/my-tree/open/:id` | owner, after the reveal | session + CSRF 1 + token `open` scoped to the tree | UUID | ownerOpen (600 / 10 min / session) | records the first opening (atomic; repeats keep the first time); 303 to the gift | no-store | 401 |
+| 42 | POST | `/my-tree/open/:id/report` | owner, after the reveal | same | reason from 7 values; note ≤ 500 (cleaned); 422 otherwise | ownerWrite, ownerWriteSession | stores one open report for moderators (`utt.owner_report_gift`); 303 | no-store | 401 |
+| 43 | GET | `/my-tree/memories` | owner, after the reveal | session → `utt.owner_memory_book` | `page` as #39 | none | opened gifts with their content, 12 per page, in the order they were opened | no-store; same-origin | 303 → `/my-tree` |
+
 ### Admin
 
 | # | Method | Path | Access | Authorization | Input and validation | Limits | Returns (sensitive?) | Cache | Visitor gets |
@@ -138,7 +150,7 @@ The "Visitor gets" column is what the inventory test asserts for an anonymous re
 
 | # | Method | Path | Access | Authorization | Input and validation | Limits | Returns (sensitive?) | Cache | Visitor gets |
 |---|---|---|---|---|---|---|---|---|---|
-| 38 | GET | `/cron/purge` | cron | `Authorization: Bearer CRON_SECRET`, compared with SHA-256 and `timingSafeEqual`; route is 404 when no secret is set | none | none (idempotent) | `{ok, purged: {counts}}`: counts only, no content | no-store, noindex | 404 (no secret in the test config) / 401 |
+| 38 | GET | `/cron/purge` | cron | `Authorization: Bearer CRON_SECRET`, compared with SHA-256 and `timingSafeEqual`; route is 404 when no secret is set | none | none (idempotent) | `{ok, done, purged: {counts}}`: counts only, no content. Works in batches for up to 8 s; whatever remains is done by the next run | no-store, noindex | 404 (no secret in the test config) / 401 |
 
 ### Static files (not routes)
 
@@ -148,6 +160,6 @@ The "Visitor gets" column is what the inventory test asserts for an anonymous re
 
 - **Recovery key verifiers, session token hashes, admin password hashes, TOTP secrets.** No route returns them, and `utt_app` can't even select those columns.
 - **Gift message and sender name before the reveal.** They are stored only as AES-256-GCM ciphertext bound to the tree and gift. No route decrypts them, except #35 for a gift with an open report.
-- **After the reveal:** `src/domain/opening.js` (`openGiftsForOwner`) decrypts only the session owner's own gifts. No public route calls it yet; the Phase 4 reveal page will.
+- **After the reveal:** routes #40 and #43 decrypt only the session owner's own gifts (`src/domain/opening.js`, AAD bound to the session's tree), and #40 only once the gift has been unwrapped. The database returns no content before the reveal, for another tree, or for a removed gift.
 - **Anonymous senders:** no name is stored. The network is kept only as a keyed code, erased after 30 days.
 - **IP addresses:** never stored or logged; only keyed `ipTag` codes.

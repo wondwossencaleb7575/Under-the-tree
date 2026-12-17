@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: inventory: every route in the code is in the reviewed list, and nothing else exists
+ok 1 - inventory: every route in the code is in the reviewed list, and nothing else exists
+  ---
+  duration_ms: 320.297622
+  type: 'test'
+  ...
+# Subtest: inventory: what an anonymous visitor gets from every route (no 5xx, no data behind a role)
+ok 2 - inventory: what an anonymous visitor gets from every route (no 5xx, no data behind a role)
+  ---
+  duration_ms: 910.01421
+  type: 'test'
+  ...
+# Subtest: HTTP methods: PUT, PATCH, DELETE and TRACE do nothing anywhere
+ok 3 - HTTP methods: PUT, PATCH, DELETE and TRACE do nothing anywhere
+  ---
+  duration_ms: 220.205138
+  type: 'test'
+  ...
+# Subtest: CSRF: every state-changing route refuses cross-site requests and missing tokens, even with a valid session
+ok 4 - CSRF: every state-changing route refuses cross-site requests and missing tokens, even with a valid session
+  ---
+  duration_ms: 144.223587
+  type: 'test'
+  ...
+# Subtest: P3-10: malformed URLs and bodies are client errors (400/413/422), never 500
+ok 5 - P3-10: malformed URLs and bodies are client errors (400/413/422), never 500
+  ---
+  duration_ms: 33.2325
+  type: 'test'
+  ...
+# Subtest: injection: SQL and HTML payloads in every parameter are inert
+ok 6 - injection: SQL and HTML payloads in every parameter are inert
+  ---
+  duration_ms: 159.777444
+  type: 'test'
+  ...
+# Subtest: no open redirects, SSRF or unsafe deserialisation
+ok 7 - no open redirects, SSRF or unsafe deserialisation
+  ---
+  duration_ms: 21.095863
+  type: 'test'
+  ...
+# Subtest: error responses carry no internals (stack traces, SQL, paths)
+ok 8 - error responses carry no internals (stack traces, SQL, paths)
+  ---
+  duration_ms: 17.896551
+  type: 'test'
+  ...
+# Subtest: admin and cron pages are not exposed to search engines
+ok 9 - admin and cron pages are not exposed to search engines
+  ---
+  duration_ms: 11.000672
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2031.037442

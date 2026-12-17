@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: missing session: every owner action is refused (401) and nothing changes
+ok 1 - missing session: every owner action is refused (401) and nothing changes
+  ---
+  duration_ms: 251.855394
+  type: 'test'
+  ...
+# Subtest: invalid session cookies (forged, malformed, oversized, injected) are refused
+ok 2 - invalid session cookies (forged, malformed, oversized, injected) are refused
+  ---
+  duration_ms: 41.080074
+  type: 'test'
+  ...
+# Subtest: expired session: refused once its time has passed (database clock)
+ok 3 - expired session: refused once its time has passed (database clock)
+  ---
+  duration_ms: 24.509622
+  type: 'test'
+  ...
+# Subtest: session cookie: HttpOnly, SameSite=Lax, Path=/, 60 days; a new token after recovery (no fixation)
+ok 4 - session cookie: HttpOnly, SameSite=Lax, Path=/, 60 days; a new token after recovery (no fixation)
+  ---
+  duration_ms: 22.457033
+  type: 'test'
+  ...
+# Subtest: cross-tree: one owner cannot act on another tree, whatever ids they send
+ok 5 - cross-tree: one owner cannot act on another tree, whatever ids they send
+  ---
+  duration_ms: 41.224471
+  type: 'test'
+  ...
+# Subtest: pause gifts: the public page says so, new gifts are refused at every layer, resume restores them
+ok 6 - pause gifts: the public page says so, new gifts are refused at every layer, resume restores them
+  ---
+  duration_ms: 170.131396
+  type: 'test'
+  ...
+# Subtest: sign out everywhere ends every device, this one included, and is recorded
+ok 7 - sign out everywhere ends every device, this one included, and is recorded
+  ---
+  duration_ms: 49.257164
+  type: 'test'
+  ...
+# Subtest: P3-08: once the key is confirmed, replacing it needs the current key; wrong guesses are limited
+ok 8 - P3-08: once the key is confirmed, replacing it needs the current key; wrong guesses are limited
+  ---
+  duration_ms: 140.366181
+  type: 'test'
+  ...
+# Subtest: P3-08: key replacements are capped at 5 per day per tree; wrong guesses do not use that budget
+ok 9 - P3-08: key replacements are capped at 5 per day per tree; wrong guesses do not use that budget
+  ---
+  duration_ms: 51.323264
+  type: 'test'
+  ...
+# Subtest: recovery has no oracle: malformed and wrong keys get the same answer; floods are refused even for the right key
+ok 10 - recovery has no oracle: malformed and wrong keys get the same answer; floods are refused even for the right key
+  ---
+  duration_ms: 57.479669
+  type: 'test'
+  ...
+# Subtest: owner writes are budgeted per session (60 per 10 minutes)
+ok 11 - owner writes are budgeted per session (60 per 10 minutes)
+  ---
+  duration_ms: 295.042197
+  type: 'test'
+  ...
+# Subtest: a suspended tree: hidden from visitors, the owner sees a notice and keeps control
+ok 12 - a suspended tree: hidden from visitors, the owner sees a notice and keeps control
+  ---
+  duration_ms: 37.783803
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1366.129884

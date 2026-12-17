@@ -1,0 +1,11 @@
+<%- include('partials/head', { bodyClass: 'page-simple' }) %>
+<div class="narrow center">
+  <p class="eyebrow">Still sealed</p>
+  <h1 class="h1" tabindex="-1" data-autofocus>Not yet! Your gifts are still wrapped.</h1>
+  <p class="lede-sm">They open at midnight on Christmas Day, <%= formatDateTime(new Date(timing.revealAtIso), tree.timezone ?? 'UTC') %>. Until then the tree keeps every gift sealed.</p>
+  <%- include('partials/countdown', { cd: { ...timing, label: 'Your gifts open in', statusUrl: `/api/trees/${tree.slug}`, refreshTo: '/my-tree/open' } }) %>
+  <div class="cta-row center">
+    <a class="btn btn-gold" href="/my-tree">Back to my tree</a>
+  </div>
+</div>
+<%- include('partials/foot') %>

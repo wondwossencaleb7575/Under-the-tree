@@ -1,12 +1,12 @@
 // Leaving a gift. The message and the signed name are encrypted before they
 // reach the database and are never sent back to any visitor.
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import { CATEGORIES, COLORS, DEFAULT_GIFT, PATTERNS, RIBBONS, SHAPES, values } from '../domain/options.js';
 import { abuseGate, flagSuspect } from '../security/abuse.js';
 import { abuseRef } from '../security/client-ip.js';
 import { encryptField, giftAad, hmac } from '../security/crypto.js';
-import { AppError, forbidden } from '../security/errors.js';
+import { AppError, forbidden, treeNotFound } from '../security/errors.js';
 import { log } from '../security/logger.js';
 import { checkFormToken, issueFormToken } from '../security/session.js';
 import { dedupText, validateGiftInput } from '../validation/fields.js';
@@ -78,10 +78,18 @@ export function giftRoutes({ config, store }) {
     const g = v.values;
 
     // A double-click or a retried request: the first one already stored it.
-    if (await store.giftKeyUsed(tree.id, g.idempotency_key)) return placed(res, json, tree.slug, g, tree.gift_count);
+    // The same key with different content is an edited resubmission: it is
+    // never stored over the first gift and never silently dropped (P4-08).
+    const requestHash = submissionHash(config, tree.id, g);
+    const earlier = await store.giftByKey(tree.id, g.idempotency_key);
+    if (earlier) {
+      if (sameSubmission(earlier.requestHash, requestHash)) return placed(res, json, tree.slug, g, tree.gift_count);
+      return keyReused(req, res, json, tree, echo);
+    }
 
     // Rate limits: hard ones refuse (429); soft ones require the proof-of-work
-    // solution the page computed while the sender was writing.
+    // solution the page computed while the sender was writing. There is no
+    // content-based duplicate filter: two people may send the same words (P4-01).
     const textKey = hmac(config.appHmacKey, `utt:msg:v1:${dedupText(g.message)}`).subarray(0, 12).toString('base64url');
     const gate = await abuseGate({ config, store }, req, {
       route: '/send/:slug',
@@ -101,19 +109,11 @@ export function giftRoutes({ config, store }) {
       return renderSendForm(res, tree, { values: echo, errors: { form: msg }, status: 429 });
     }
 
-    // Duplicate check is scoped to tree + sender network + text, and a hit is
-    // answered exactly like a success. Scoping and the identical answer stop
-    // anyone from using it to test guesses about what others wrote.
-    const contentHash = hmac(config.appHmacKey, `utt:dedup:v1:${tree.id}:${req.ipTag}:${dedupText(g.message)}`);
-    if (await store.recentDuplicate(tree.id, contentHash)) {
-      log('info', { event: 'gift_duplicate', reqId: req.id, ipTag: req.ipTag });
-      return placed(res, json, tree.slug, g, tree.gift_count);
-    }
-
     const id = randomUUID();
     const keyId = config.messageKeyCurrent;
+    let result;
     try {
-      const result = await store.insertGift({
+      result = await store.insertGift({
         id,
         tree_id: tree.id,
         idempotency_key: g.idempotency_key,
@@ -125,20 +125,36 @@ export function giftRoutes({ config, store }) {
         wrapping_color: g.wrapping_color,
         ribbon: g.ribbon,
         pattern: g.pattern,
-        content_hash: contentHash,
+        request_hash: requestHash,
         abuse_ref: abuseRef(config.ipHashKey, req.clientIp),
       });
-      log('info', { event: result === 'created' ? 'gift_created' : 'gift_retry', reqId: req.id, ipTag: req.ipTag });
-      return placed(res, json, tree.slug, g, tree.gift_count + (result === 'created' ? 1 : 0));
     } catch (err) {
-      const hint = /** @type {any} */ (err).hint;
-      if (hint === 'utt:not_accepting' || hint === 'utt:paused') {
-        if (json) throw giftsClosed({ paused: hint === 'utt:paused' });
-        return renderClosed(res, { ...tree, gifts_paused: hint === 'utt:paused' }, 409);
+      const e = /** @type {any} */ (err);
+      if (e.hint === 'utt:not_accepting' || e.hint === 'utt:paused') {
+        if (json) throw giftsClosed({ paused: e.hint === 'utt:paused' });
+        return renderClosed(res, { ...tree, gifts_paused: e.hint === 'utt:paused' }, 409);
       }
+      // The tree was deleted while this gift was on its way (P4-07).
+      if (e.code === '23503') throw treeNotFound();
       throw err;
     }
+    if (result === 'retry') {
+      // A concurrent request with the same key won the race: same rule as above.
+      const winner = await store.giftByKey(tree.id, g.idempotency_key);
+      if (winner && !sameSubmission(winner.requestHash, requestHash)) return keyReused(req, res, json, tree, echo);
+    }
+    log('info', { event: result === 'created' ? 'gift_created' : 'gift_retry', reqId: req.id, ipTag: req.ipTag });
+    // Counted after the insert, so concurrent senders each get a real figure (P4-09).
+    return placed(res, json, tree.slug, g, json ? await store.giftCount(tree.id) : 0);
   });
+
+  /** An idempotency key that already holds a different gift: offer to send this one as a new gift. */
+  function keyReused(/** @type {any} */ req, /** @type {any} */ res, /** @type {boolean} */ json, /** @type {any} */ tree, /** @type {Record<string, string>} */ echo) {
+    log('info', { event: 'gift_key_reused', reqId: req.id, ipTag: req.ipTag });
+    const msg = 'Your earlier gift is already under the tree. This one is different, so it has not been placed yet. Press "Place Gift" to send it as a new gift.';
+    if (json) throw new AppError(409, 'already_placed', msg);
+    return renderSendForm(res, tree, { values: { ...echo, idempotency_key: randomUUID() }, errors: { form: msg }, status: 409 });
+  }
 
   r.get('/send/:slug/placed', async (req, res) => {
     const tree = await loadPublicTree(store, req, req.params.slug);
@@ -170,6 +186,21 @@ export function parseBox(q) {
   const [shape, color, ribbon, pattern] = q.split('.');
   if (!values(SHAPES).includes(shape) || !values(COLORS).includes(color) || !values(RIBBONS).includes(ribbon) || !values(PATTERNS).includes(pattern)) return null;
   return { shape, color, ribbon, pattern };
+}
+
+/**
+ * Keyed fingerprint of one submission: tree, idempotency key and every field.
+ * Kept for a day so a retry can be told from an edited resubmission.
+ * @param {any} config @param {string} treeId @param {Record<string, any>} g
+ */
+export function submissionHash(config, treeId, g) {
+  const fields = [g.message, g.is_anonymous ? '' : g.sender_name, g.is_anonymous, g.category, g.shape, g.wrapping_color, g.ribbon, g.pattern];
+  return hmac(config.appHmacKey, `utt:req:v1:${treeId}:${g.idempotency_key}:${JSON.stringify(fields)}`);
+}
+
+/** A stored hash of null (cleared after a day) is treated as the same submission. @param {Buffer|null} stored @param {Buffer} fresh */
+function sameSubmission(stored, fresh) {
+  return stored === null || (stored.length === fresh.length && timingSafeEqual(stored, fresh));
 }
 
 /** What the sender typed, to show again after an error (escaped by the template, never logged). @param {Record<string, unknown>} body */

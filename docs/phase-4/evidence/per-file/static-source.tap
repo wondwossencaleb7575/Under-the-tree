@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: templates: unescaped output (<%-) is only used for includes and server-built SVG
+ok 1 - templates: unescaped output (<%-) is only used for includes and server-built SVG
+  ---
+  duration_ms: 5.162676
+  type: 'test'
+  ...
+# Subtest: templates: no inline styles or inline scripts (the CSP forbids them)
+ok 2 - templates: no inline styles or inline scripts (the CSP forbids them)
+  ---
+  duration_ms: 2.570843
+  type: 'test'
+  ...
+# Subtest: browser code never builds HTML from strings or evaluates code
+ok 3 - browser code never builds HTML from strings or evaluates code
+  ---
+  duration_ms: 2.3363
+  type: 'test'
+  ...
+# Subtest: SQL: queries are parameterised (no interpolation except fixed column lists)
+ok 4 - SQL: queries are parameterised (no interpolation except fixed column lists)
+  ---
+  duration_ms: 1.978749
+  type: 'test'
+  ...
+# Subtest: the option lists match the database CHECK constraints exactly
+ok 5 - the option lists match the database CHECK constraints exactly
+  ---
+  duration_ms: 1.717635
+  type: 'test'
+  ...
+# Subtest: no secrets are committed: .env is ignored and the example has no values
+ok 6 - no secrets are committed: .env is ignored and the example has no values
+  ---
+  duration_ms: 0.396553
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88.770885

@@ -13,6 +13,7 @@ const APP_ROLE = 'utt_app';
 const SECRET_COLUMNS = [
   ['trees', 'owner_key_hash'], ['trees', 'key_confirmed_at'],
   ['gifts', 'message_enc'], ['gifts', 'sender_name_enc'], ['gifts', 'is_anonymous'], ['gifts', 'category'], ['gifts', 'abuse_ref'], ['gifts', 'opened_at'],
+  ['gifts', 'content_hash'],
   ['owner_sessions', 'token_hash'],
 ];
 // Tables the app role must have no privileges on at all.
@@ -109,7 +110,25 @@ export async function runChecks(c, opts = {}) {
   const [trg] = await q(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgrelid = 'utt.admin_audit_log'::regclass AND NOT tgisinternal AND tgenabled <> 'D'`);
   check('audit log append-only triggers are present and enabled', trg.n >= 2);
 
-  // 8. this connection is encrypted
+  // 8. data integrity and the reveal (Phase 4). Counts only, never rows.
+  const [drift] = await q(`SELECT count(*)::int AS n FROM utt.trees t
+                            WHERE t.reveal_at IS DISTINCT FROM make_timestamptz(2026, 12, 25, 0, 0, 0, t.owner_timezone)`);
+  check('every reveal time is local midnight, 25 Dec 2026, under this server\'s time-zone data (P4-14)', drift.n === 0,
+    drift.n ? `${drift.n} tree(s) differ: time-zone rules changed since they were stored; see the backup runbook` : undefined);
+  const [unknownTz] = await q(`SELECT count(*)::int AS n FROM utt.trees t
+                                WHERE NOT EXISTS (SELECT 1 FROM utt.allowed_timezones z WHERE z.name = t.owner_timezone)
+                                   OR NOT EXISTS (SELECT 1 FROM pg_timezone_names n WHERE n.name = t.owner_timezone)`);
+  check('every tree\'s time zone is allowed and known to this server', unknownTz.n === 0, unknownTz.n ? `${unknownTz.n} tree(s)` : undefined);
+  const [early] = await q('SELECT count(*)::int AS n FROM utt.gifts g JOIN utt.trees t ON t.id = g.tree_id WHERE g.opened_at < t.reveal_at');
+  check('no gift was opened before its reveal', early.n === 0, early.n ? `${early.n} gift(s)` : undefined);
+  const guards = await q(`SELECT tgname FROM pg_trigger WHERE tgrelid IN ('utt.gifts'::regclass, 'utt.trees'::regclass)
+                            AND tgname IN ('gifts_guard', 'trees_set_reveal') AND tgenabled <> 'D'`);
+  check('gift and reveal guard triggers are present and enabled', guards.length === 2);
+  const unvalidated = await q(`SELECT conname FROM pg_constraint WHERE connamespace = 'utt'::regnamespace AND contype IN ('f','c') AND NOT convalidated`);
+  check('every foreign key and CHECK constraint is validated', unvalidated.length === 0,
+    unvalidated.length ? unvalidated.map((r) => r.conname).join(', ') : undefined);
+
+  // 9. this connection is encrypted
   const [ssl] = await q('SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()');
   if (opts.local) out.push({ name: 'connection uses TLS', result: 'N/A', note: 'local database' });
   else check('connection uses TLS', ssl?.ssl === true);

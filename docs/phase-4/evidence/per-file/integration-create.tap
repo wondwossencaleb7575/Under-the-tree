@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: GET /create shows the form with a signed token, honeypot and timezone list
+ok 1 - GET /create shows the form with a signed token, honeypot and timezone list
+  ---
+  duration_ms: 238.077369
+  type: 'test'
+  ...
+# Subtest: creating a tree: 201, owner cookie, recovery key shown once, verifier stored, reveal computed server-side
+ok 2 - creating a tree: 201, owner cookie, recovery key shown once, verifier stored, reveal computed server-side
+  ---
+  duration_ms: 39.991802
+  type: 'test'
+  ...
+# Subtest: slugs are unique and unpredictable across many trees
+ok 3 - slugs are unique and unpredictable across many trees
+  ---
+  duration_ms: 82.024558
+  type: 'test'
+  ...
+# Subtest: ownership fields, slug and reveal time cannot be supplied by the client (mass assignment)
+ok 4 - ownership fields, slug and reveal time cannot be supplied by the client (mass assignment)
+  ---
+  duration_ms: 18.869935
+  type: 'test'
+  ...
+# Subtest: invalid input is refused with 422 and nothing is stored
+ok 5 - invalid input is refused with 422 and nothing is stored
+  ---
+  duration_ms: 64.285271
+  type: 'test'
+  ...
+# Subtest: HTML in names and greetings is stored as text and escaped on every page
+ok 6 - HTML in names and greetings is stored as text and escaped on every page
+  ---
+  duration_ms: 29.757087
+  type: 'test'
+  ...
+# Subtest: CSRF: missing or foreign tokens and cross-site origins are refused
+ok 7 - CSRF: missing or foreign tokens and cross-site origins are refused
+  ---
+  duration_ms: 22.981735
+  type: 'test'
+  ...
+# Subtest: a form submitted faster than a person could is asked to try again (no tree made)
+ok 8 - a form submitted faster than a person could is asked to try again (no tree made)
+  ---
+  duration_ms: 7.432406
+  type: 'test'
+  ...
+# Subtest: honeypot submissions are refused
+ok 9 - honeypot submissions are refused
+  ---
+  duration_ms: 5.431161
+  type: 'test'
+  ...
+# Subtest: one tree per browser: a second create with the owner cookie is refused
+ok 10 - one tree per browser: a second create with the owner cookie is refused
+  ---
+  duration_ms: 21.322964
+  type: 'test'
+  ...
+# Subtest: tree creation: over 5 an hour per network needs a solved challenge; over 30 is refused (429)
+ok 11 - tree creation: over 5 an hour per network needs a solved challenge; over 30 is refused (429)
+  ---
+  duration_ms: 358.046519
+  type: 'test'
+  ...
+# Subtest: logs never contain the recovery key, names, session token or raw IP
+ok 12 - logs never contain the recovery key, names, session token or raw IP
+  ---
+  duration_ms: 12.228952
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1077.916226

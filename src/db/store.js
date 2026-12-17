@@ -2,6 +2,7 @@
 // explicit so nothing private can be selected by accident (the database
 // would refuse anyway: see db/migrations/0001_init.sql grants).
 import { withTransaction } from './pool.js';
+import { runPurge } from './purge.js';
 
 const PUBLIC_TREE_COLUMNS = `t.id, t.slug, t.display_name, t.greeting, t.theme, t.background, t.lights,
   t.ornaments, t.topper, t.snow, t.gift_decor, t.reveal_at, t.status, t.gifts_paused`;
@@ -65,7 +66,7 @@ export function createStore(pool) {
       const { rows } = await pool.query(
         `SELECT ${PUBLIC_TREE_COLUMNS},
                 (SELECT count(*) FROM utt.gifts g WHERE g.tree_id = t.id AND g.status = 'ok')::int AS gift_count,
-                utt.app_now() AS server_now
+                utt.app_now() AS server_now, utt.reveal_reached(t.reveal_at) AS revealed
          FROM utt.trees t WHERE t.slug = $1`,
         [slug],
       );
@@ -88,43 +89,39 @@ export function createStore(pool) {
       const { rows } = await pool.query(
         `SELECT ${PUBLIC_TREE_COLUMNS}, t.owner_timezone,
                 (SELECT count(*) FROM utt.gifts g WHERE g.tree_id = t.id AND g.status = 'ok')::int AS gift_count,
-                utt.app_now() AS server_now
+                utt.app_now() AS server_now, utt.reveal_reached(t.reveal_at) AS revealed
          FROM utt.trees t WHERE t.id = $1`,
         [treeId],
       );
       return rows[0] ?? null;
     },
 
-    /** @param {string} treeId @param {Buffer} contentHash */
-    async recentDuplicate(treeId, contentHash) {
-      const { rows } = await pool.query(
-        `SELECT 1 FROM utt.gifts g
-         WHERE g.tree_id = $1 AND g.content_hash = $2 AND g.created_at > utt.app_now() - interval '24 hours' LIMIT 1`,
-        [treeId, contentHash],
-      );
-      return rows.length > 0;
-    },
-
     /**
-     * Idempotent insert: a retry with the same key stores nothing new.
+     * Idempotent insert: a retry with the same key stores nothing new. The
+     * request hash lets the caller tell a retry from an edited resubmission.
      * @returns {Promise<'created'|'retry'>}
      */
     async insertGift(/** @type {Record<string, any>} */ g) {
       const { rowCount } = await pool.query(
         `INSERT INTO utt.gifts (id, tree_id, idempotency_key, message_enc, sender_name_enc, is_anonymous,
-                                category, shape, wrapping_color, ribbon, pattern, content_hash, abuse_ref)
+                                category, shape, wrapping_color, ribbon, pattern, request_hash, abuse_ref)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
          ON CONFLICT (tree_id, idempotency_key) DO NOTHING`,
         [g.id, g.tree_id, g.idempotency_key, g.message_enc, g.sender_name_enc, g.is_anonymous, g.category, g.shape,
-          g.wrapping_color, g.ribbon, g.pattern, g.content_hash, g.abuse_ref],
+          g.wrapping_color, g.ribbon, g.pattern, g.request_hash, g.abuse_ref],
       );
       return rowCount === 1 ? 'created' : 'retry';
     },
 
-    /** True when this exact submission (same idempotency key) was already stored. @param {string} treeId @param {string} key */
-    async giftKeyUsed(treeId, key) {
-      const { rows } = await pool.query('SELECT 1 FROM utt.gifts WHERE tree_id = $1 AND idempotency_key = $2', [treeId, key]);
-      return rows.length > 0;
+    /**
+     * The submission already stored under this idempotency key, if any.
+     * requestHash is null once the purge has cleared it (after a day).
+     * @param {string} treeId @param {string} key
+     * @returns {Promise<{ requestHash: Buffer|null }|null>}
+     */
+    async giftByKey(treeId, key) {
+      const { rows } = await pool.query('SELECT request_hash FROM utt.gifts WHERE tree_id = $1 AND idempotency_key = $2', [treeId, key]);
+      return rows[0] ? { requestHash: rows[0].request_hash } : null;
     },
 
     /** @param {string} treeId */
@@ -193,6 +190,34 @@ export function createStore(pool) {
     /** Sealed content: rows only after the reveal, only for the session's own tree (Phase 4 renders them). @param {Buffer} tokenHash */
     async ownerOpenGifts(tokenHash, limit = 24, offset = 0) {
       const { rows } = await pool.query('SELECT * FROM utt.owner_open_gifts($1, $2, $3)', [tokenHash, limit, offset]);
+      return rows;
+    },
+
+    // ---- the reveal (every function checks the session, its own tree and the
+    // database clock; nothing is returned before the reveal) ----
+    /** @param {Buffer} tokenHash @returns {Promise<{ revealed: boolean, total: number, opened: number }|null>} */
+    async ownerGiftSummary(tokenHash) {
+      const { rows } = await pool.query('SELECT revealed, total, opened FROM utt.owner_gift_summary($1)', [tokenHash]);
+      return rows[0] ?? null;
+    },
+    /** Wrapping only, and whether each box has been opened. @param {Buffer} tokenHash */
+    async ownerGiftBoxes(tokenHash, limit = 24, offset = 0) {
+      const { rows } = await pool.query('SELECT id, shape, wrapping_color, ribbon, pattern, opened FROM utt.owner_gift_boxes($1, $2, $3)', [tokenHash, limit, offset]);
+      return rows;
+    },
+    /** One gift; content columns are null until it has been opened. @param {Buffer} tokenHash @param {string} giftId */
+    async ownerGift(tokenHash, giftId) {
+      const { rows } = await pool.query('SELECT * FROM utt.owner_gift($1, $2)', [tokenHash, giftId]);
+      return rows[0] ?? null;
+    },
+    /** Unwrap (first time only). True when the gift may be read. @param {Buffer} tokenHash @param {string} giftId */
+    async ownerOpenGift(tokenHash, giftId) {
+      const { rows } = await pool.query('SELECT utt.owner_open_gift($1, $2) AS ok', [tokenHash, giftId]);
+      return rows[0].ok === true;
+    },
+    /** Opened gifts with content, in the order they were opened. @param {Buffer} tokenHash */
+    async ownerMemoryBook(tokenHash, limit = 12, offset = 0) {
+      const { rows } = await pool.query('SELECT * FROM utt.owner_memory_book($1, $2, $3)', [tokenHash, limit, offset]);
       return rows;
     },
     /** @param {Buffer} tokenHash @param {string} giftId @param {string} reason @param {string|null} note */
@@ -281,10 +306,9 @@ export function createStore(pool) {
       return rows;
     },
 
-    /** Retention purge; returns counts per kind of data. */
-    async purgeExpired() {
-      const { rows } = await pool.query('SELECT utt.purge_expired() AS out');
-      return /** @type {Record<string, number>} */ (rows[0].out);
+    /** Retention purge in batches, within a time budget. @param {{ budgetMs?: number, batch?: number }} [opts] */
+    async purgeExpired(opts) {
+      return runPurge((sql, params) => pool.query(sql, params), opts);
     },
   };
 }

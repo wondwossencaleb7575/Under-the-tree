@@ -25,9 +25,11 @@ export function cronRoutes({ config, store }) {
       log('warn', { event: 'cron_refused', reqId: req.id, ipTag: req.ipTag });
       throw new AppError(401, 'unauthorized', 'Not allowed.');
     }
-    const counts = await store.purgeExpired();
-    log('info', { event: 'purge_done', reqId: req.id, detail: JSON.stringify(counts) });
-    res.json({ ok: true, purged: counts });
+    // Within the platform's function time limit; anything left is picked up by
+    // the next scheduled run (or by `npm run purge`, which runs to completion).
+    const r = await store.purgeExpired({ budgetMs: 8000 });
+    log('info', { event: 'purge_done', reqId: req.id, detail: JSON.stringify({ done: r.done, calls: r.calls, ...r.totals }) });
+    res.json({ ok: true, done: r.done, purged: r.totals });
   });
   return r;
 }

@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: GET /send/:slug renders the form with a token and a fresh idempotency key
+ok 1 - GET /send/:slug renders the form with a token and a fresh idempotency key
+  ---
+  duration_ms: 240.232327
+  type: 'test'
+  ...
+# Subtest: anonymous gift: stored encrypted, no name at all, box design saved, count goes up
+ok 2 - anonymous gift: stored encrypted, no name at all, box design saved, count goes up
+  ---
+  duration_ms: 25.366039
+  type: 'test'
+  ...
+# Subtest: signed gift: the name is stored encrypted and bound to this gift
+ok 3 - signed gift: the name is stored encrypted and bound to this gift
+  ---
+  duration_ms: 8.459892
+  type: 'test'
+  ...
+# Subtest: signed without a name is refused; a missing sender choice is refused
+ok 4 - signed without a name is refused; a missing sender choice is refused
+  ---
+  duration_ms: 23.287721
+  type: 'test'
+  ...
+# Subtest: extra fields cannot change anonymity, target tree, status, id or reveal state
+ok 5 - extra fields cannot change anonymity, target tree, status, id or reveal state
+  ---
+  duration_ms: 25.974663
+  type: 'test'
+  ...
+# Subtest: validation: message length, enums, unknown trees
+ok 6 - validation: message length, enums, unknown trees
+  ---
+  duration_ms: 57.741117
+  type: 'test'
+  ...
+# Subtest: an invalid enum on a re-shown form never breaks the page
+ok 7 - an invalid enum on a re-shown form never breaks the page
+  ---
+  duration_ms: 8.743798
+  type: 'test'
+  ...
+# Subtest: HTML in a message is never executed: it is stored as text
+ok 8 - HTML in a message is never executed: it is stored as text
+  ---
+  duration_ms: 15.762474
+  type: 'test'
+  ...
+# Subtest: duplicates: the same submission twice stores one gift
+ok 9 - duplicates: the same submission twice stores one gift
+  ---
+  duration_ms: 18.566372
+  type: 'test'
+  ...
+# Subtest: P4-01: the same words from the same network are separate gifts, never silently dropped
+ok 10 - P4-01: the same words from the same network are separate gifts, never silently dropped
+  ---
+  duration_ms: 27.207374
+  type: 'test'
+  ...
+# Subtest: P4-08: the same idempotency key with different content is refused (409), not dropped or overwritten
+ok 11 - P4-08: the same idempotency key with different content is refused (409), not dropped or overwritten
+  ---
+  duration_ms: 25.642646
+  type: 'test'
+  ...
+# Subtest: concurrent identical submissions still store one gift
+ok 12 - concurrent identical submissions still store one gift
+  ---
+  duration_ms: 27.288143
+  type: 'test'
+  ...
+# Subtest: oversized and malformed payloads are refused before any work
+ok 13 - oversized and malformed payloads are refused before any work
+  ---
+  duration_ms: 13.153348
+  type: 'test'
+  ...
+# Subtest: JSON clients get the same rules and a JSON answer
+ok 14 - JSON clients get the same rules and a JSON answer
+  ---
+  duration_ms: 15.324701
+  type: 'test'
+  ...
+# Subtest: CSRF and form-token rules apply to gifts
+ok 15 - CSRF and form-token rules apply to gifts
+  ---
+  duration_ms: 17.677398
+  type: 'test'
+  ...
+# Subtest: rate limit: over 20 gifts per network in 10 minutes needs a solved challenge; over 120 is refused (429)
+ok 16 - rate limit: over 20 gifts per network in 10 minutes needs a solved challenge; over 120 is refused (429)
+  ---
+  duration_ms: 913.551193
+  type: 'test'
+  ...
+# Subtest: rate limit: IPv6 addresses in the same /64 share a budget
+ok 17 - rate limit: IPv6 addresses in the same /64 share a budget
+  ---
+  duration_ms: 152.343975
+  type: 'test'
+  ...
+# Subtest: P3-03: many people sending the same popular message are never refused
+ok 18 - P3-03: many people sending the same popular message are never refused
+  ---
+  duration_ms: 296.023849
+  type: 'test'
+  ...
+# Subtest: a suspended tree looks like a missing one
+ok 19 - a suspended tree looks like a missing one
+  ---
+  duration_ms: 17.564408
+  type: 'test'
+  ...
+# Subtest: at the reveal moment gifts close (server clock, owner timezone)
+ok 20 - at the reveal moment gifts close (server clock, owner timezone)
+  ---
+  duration_ms: 34.929959
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2153.641219

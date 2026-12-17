@@ -9,7 +9,8 @@ Under the Tree lets anyone create a personal Christmas tree, share its link, and
 - **Phase 1 (Discovery and Architecture):** complete and approved. See [docs/phase-1](docs/phase-1/00-DISCOVERY-REPORT.md).
 - **Phase 2 (Core Product):** built and tested locally. Not deployed. See the [Phase 2 report](docs/phase-2/PHASE-2-REPORT.md).
 - **Phase 3 (Security and Ownership hardening):** built and tested locally. Not deployed. See the [Phase 3 security report](docs/phase-3/03-PHASE-3-SECURITY-REPORT.md), the [findings](docs/phase-3/01-SECURITY-FINDINGS.md), the [threat model](docs/phase-3/02-THREAT-MODEL.md) and the [endpoint inventory](docs/phase-3/04-ENDPOINT-INVENTORY.md).
-- Next: Phase 4 (Reveal Engine).
+- **Phase 4 (Database integrity, gift lifecycle, Christmas reveal, data reliability):** built and tested locally. Not deployed. See the [Phase 4 report](docs/phase-4/03-PHASE-4-REPORT.md), the [audit](docs/phase-4/01-PHASE-4-AUDIT.md) and the [backup and recovery runbook](docs/phase-4/02-BACKUP-AND-RECOVERY.md).
+- Next: Phase 5.
 
 ## Stack
 
@@ -71,7 +72,7 @@ npm test
 npm run test:e2e
 ```
 
-`npm test` runs unit, static, SQL and integration tests. `npm run test:e2e` runs the browser tests (Chromium by default; set `E2E_BROWSER=firefox` or `webkit`). CI runs all of them, in all three browsers: [.github/workflows/ci.yml](.github/workflows/ci.yml).
+`npm test` runs unit, static, SQL and integration tests, including a backup-and-restore drill (needs `pg_dump`/`pg_restore` 16 or newer on the PATH; skipped with a reason otherwise). `npm run test:e2e` runs the browser tests (Chromium by default; set `E2E_BROWSER=firefox` or `webkit`). CI runs all of them, in all three browsers: [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## Useful scripts
 
@@ -79,9 +80,10 @@ npm run test:e2e
 |---|---|
 | `npm run secrets` | prints fresh random secrets for `.env` |
 | `npm run migrate -- --dry-run` | lists pending migrations without applying them |
-| `npm run check-prod-db` | read-only check of a migrated database: grants, RLS, definer functions, audit triggers, clock, migration checksums, TLS. Run it before launch. |
+| `npm run check-prod-db` | read-only check of a migrated database: grants, RLS, definer functions, audit triggers, clock, migration checksums, reveal times against the server's time-zone data, no early openings, validated constraints, TLS. Run it before launch, and daily from 18 Dec. |
 | `npm run admin create <name>` | creates a moderator (asks for a password and sets up an authenticator app). Also `admin disable <name>` and `admin list`. Uses `MIGRATIONS_DATABASE_URL`. |
-| `npm run purge` | runs the retention purge by hand (the same as the daily cron) |
+| `npm run purge` | runs the retention purge by hand, batch after batch until nothing expired is left (the daily cron does the same within 8 s per run) |
+| `npm run perf` | Phase 4 performance measurements on a throwaway database (prints conditions and numbers; `PERF_OUT=file.md` saves them) |
 | `npm run build:og` | re-renders the social preview images and home-screen icon |
 | `node scripts/gen-slots.js` | regenerates the gift positions under the tree in `public/css/app.css` |
 
@@ -89,15 +91,19 @@ npm run test:e2e
 
 | Path | |
 |---|---|
-| `src/routes/` | pages and endpoints (create, public tree, gifts, owner, reports, admin, cron, legal pages) |
+| `src/routes/` | pages and endpoints (create, public tree, gifts, owner, opening gifts, reports, admin, cron, legal pages) |
 | `src/security/` | sessions, CSRF, rate limits, proof-of-work, admin sign-in, headers, logging, crypto |
-| `src/domain/` | design options and opening gifts after the reveal |
+| `src/domain/` | design options, and the reveal gate and decryption for opening gifts |
 | `src/db/` | the only place SQL lives; migrations runner |
 | `src/render/` | tree, gift box and background art as SVG |
 | `src/views/` | EJS templates |
 | `public/` | CSS, browser scripts, fonts, images |
 | `db/migrations/` | versioned SQL migrations |
 | `docs/` | phase reports and evidence |
+
+## Christmas morning
+
+From midnight on 25 December in the owner's time zone (decided by the database clock, never the visitor's), **My tree** links to **Open your gifts**. The owner unwraps each gift once, can read it again at any time, can report a harmful one to the moderators, and keeps a **memory book** of everything opened, in the order it was opened. Before the reveal, every one of these pages answers with the sealed page (403) and fetches nothing.
 
 ## Moderation
 

@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: before the reveal: no page, API or owner reader returns gift content, to anyone
+ok 1 - before the reveal: no page, API or owner reader returns gift content, to anyone
+  ---
+  duration_ms: 482.689271
+  type: 'test'
+  ...
+# Subtest: after the reveal: each owner reads only their own tree, decrypted; anonymous gifts carry no sender
+ok 2 - after the reveal: each owner reads only their own tree, decrypted; anonymous gifts carry no sender
+  ---
+  duration_ms: 17.677687
+  type: 'test'
+  ...
+# Subtest: manipulated identities fail closed: another tree id cannot decrypt, a forged session reads nothing
+ok 3 - manipulated identities fail closed: another tree id cannot decrypt, a forged session reads nothing
+  ---
+  duration_ms: 5.140381
+  type: 'test'
+  ...
+# Subtest: reveal is per owner timezone, from the database clock (Addis opens, Pago Pago still sealed)
+ok 4 - reveal is per owner timezone, from the database clock (Addis opens, Pago Pago still sealed)
+  ---
+  duration_ms: 8.853877
+  type: 'test'
+  ...
+# Subtest: midnight on 25 December in zones with daylight saving, half-hours and +14
+ok 5 - midnight on 25 December in zones with daylight saving, half-hours and +14
+  ---
+  duration_ms: 92.740412
+  type: 'test'
+  ...
+# Subtest: anonymous senders at every layer: no name stored, network only as a keyed code, nothing in logs
+ok 6 - anonymous senders at every layer: no name stored, network only as a keyed code, nothing in logs
+  ---
+  duration_ms: 12.135271
+  type: 'test'
+  ...
+# Subtest: the app role cannot read reports, events, admin data or rate limits directly
+ok 7 - the app role cannot read reports, events, admin data or rate limits directly
+  ---
+  duration_ms: 15.393917
+  type: 'test'
+  ...
+# Subtest: cached responses: private pages are never stored, public pages never shared-cached with private data
+ok 8 - cached responses: private pages are never stored, public pages never shared-cached with private data
+  ---
+  duration_ms: 79.934124
+  type: 'test'
+  ...
+# Subtest: background jobs reveal nothing: the purge returns counts only
+ok 9 - background jobs reveal nothing: the purge returns counts only
+  ---
+  duration_ms: 5.604083
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 888.776765

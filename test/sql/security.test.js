@@ -33,7 +33,7 @@ async function newTree(app, { tz = 'Africa/Addis_Ababa', key = randomBytes(32) }
 async function newGift(app, treeId, { anonymous = true } = {}) {
   const { rows } = await app.query(
     `INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, sender_name_enc, is_anonymous, category, shape,
-                            wrapping_color, ribbon, content_hash, abuse_ref)
+                            wrapping_color, ribbon, request_hash, abuse_ref)
      VALUES ($1, $2, $3, $4, $5, 'wish', 'round', 'gold', 'curly', $6, $7) RETURNING id`,
     [treeId, randomUUID(), Buffer.alloc(40, 0xab), anonymous ? null : Buffer.alloc(40, 0xcd), anonymous, randomBytes(32), randomBytes(32)],
   );
@@ -355,7 +355,7 @@ describe('database rules (migration 0002, as utt_app)', () => {
         (SELECT count(*) FROM utt.rate_limits WHERE key = 'purge:test')::int AS rl,
         (SELECT count(*) FROM utt.used_challenges WHERE challenge_id = 'purge-challenge')::int AS ch,
         (SELECT count(*) FROM utt.owner_sessions WHERE token_hash = $1)::int AS sess,
-        (SELECT abuse_ref IS NOT NULL FROM utt.gifts WHERE id = $2) AS gift_ref,
+        (SELECT abuse_ref IS NOT NULL OR content_hash IS NOT NULL FROM utt.gifts WHERE id = $2) AS gift_ref,
         (SELECT bool_and(reporter_ref IS NOT NULL) FROM utt.tree_reports WHERE tree_id = $3) AS rep_ref,
         (SELECT count(*) FROM utt.trees WHERE id = $3)::int AS tree`, [shortLived, g, t.id])).rows[0];
 

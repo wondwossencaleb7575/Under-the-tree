@@ -1,7 +1,10 @@
 <%#
-  cd = { revealAtIso, serverNowIso, remaining, label, localChristmas }
+  cd = { revealAtIso, serverNowIso, remaining, label, localChristmas, statusUrl, refreshTo }
   localChristmas: the visitor's own midnight (landing page); otherwise the tree owner's.
-%><div class="countdown" data-countdown data-reveal-at="<%= cd.revealAtIso %>" data-server-now="<%= cd.serverNowIso %>"<% if (cd.localChristmas) { %> data-local-christmas<% } %>>
+  statusUrl: at zero, the page asks this JSON endpoint whether the server has
+  reached the reveal, then reloads (or goes to refreshTo). Display only: every
+  decision about gifts is made on the server.
+%><div class="countdown" data-countdown data-reveal-at="<%= cd.revealAtIso %>" data-server-now="<%= cd.serverNowIso %>"<% if (cd.localChristmas) { %> data-local-christmas<% } %><% if (cd.statusUrl) { %> data-status-url="<%= cd.statusUrl %>"<% } %><% if (cd.refreshTo) { %> data-refresh-to="<%= cd.refreshTo %>"<% } %>>
   <p class="countdown-label"><%= cd.label %></p>
   <div class="countdown-units" role="timer" aria-live="off">
     <span class="cd-unit"><span class="cd-num" data-cd="days"><%= cd.remaining.days %></span><span class="cd-name">days</span></span>

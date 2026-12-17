@@ -1,0 +1,21 @@
+# Phase 4 audit probes, run 2026-12-17T19:44:01Z on commit 91c0532 (before any Phase 4 change)
+# throwaway app + database on the local PostgreSQL 16 test cluster; test clock 2026-12-17 12:00 UTC
+
+P1 same network, same text, two senders: responses: [303,303]
+P1 gifts stored: 1
+P1b differently spaced/cased text, third sender: response / stored: [303,1]
+P2 same key, edited text: responses / stored: [303,303,1]
+P3 40 parallel distinct gifts: statuses / stored: [{"303":40},40]
+P4 5 parallel same-key requests: statuses / stored: [[303,303,303,303,303],1]
+P5 timezone update while gift uncommitted (after 300 ms): ok=true
+P5 result: update outcome / gifts / timezone / reveal_at: ["ok=true",1,"Pacific/Kiritimati","2026-12-24T10:00:00.000Z"]
+P6 tree deleted during submission: status: 500
+P7 10 parallel JSON gifts: giftCount values returned / stored: [[1,1,1,1,1,1,1,1,1,1],10]
+P8 allowed zones / not local midnight / offset change within ±1 day / earliest / latest: [449,0,0,"2026-12-24T10:00:00.000Z","2026-12-25T11:00:00.000Z"]
+P8b junk/POSIX/Etc names in pg_timezone_names (exist in PG) vs in allowlist: [2,0]
+P9 app privileges on gifts.opened_at / functions that set it: [[],[]]
+P10 gift report pointing at another tree (as table owner): accepted (mismatched tree stored)
+P11 after 34 days + purge: abuse_ref cleared / content_hash cleared: [true,false]
+P12 two concurrent deletes: statuses / tree rows left: [[200,401],0]
+P13 database unreachable: / , /healthz , /tree/x: [200,503,500,null]
+DONE

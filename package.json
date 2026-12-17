@@ -20,7 +20,8 @@
     "test:sql": "node --test \"test/sql/**/*.test.js\"",
     "test:integration": "node --test --test-concurrency=1 \"test/integration/**/*.test.js\"",
     "test:e2e": "node --test --test-concurrency=1 \"test/e2e/**/*.test.js\"",
-    "build:og": "node scripts/build-og.js"
+    "build:og": "node scripts/build-og.js",
+    "perf": "node test/perf/phase4.perf.js"
   },
   "dependencies": {
     "ejs": "7.0.2",

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Runs the retention purge by hand (the deployed app runs it daily through
-// GET /cron/purge). Same database function, same deadlines.
+// GET /cron/purge). Same database function, same deadlines; this one keeps
+// going, batch after batch, until nothing expired is left.
 //   node --env-file=.env scripts/purge.js
 import pg from 'pg';
+import { runPurge } from '../src/db/purge.js';
 import { scriptConnection } from '../src/db/tls.js';
 
 let conn;
@@ -15,8 +17,8 @@ try {
 const client = new pg.Client({ ...conn, application_name: 'utt-purge' });
 try {
   await client.connect();
-  const { rows } = await client.query('SELECT utt.purge_expired() AS out');
-  console.log(JSON.stringify(rows[0].out));
+  const r = await runPurge((sql, params) => client.query(sql, params), { budgetMs: Infinity });
+  console.log(JSON.stringify({ done: r.done, calls: r.calls, ...r.totals }));
 } catch (err) {
   console.error(err instanceof Error ? err.message : 'Purge failed.');
   process.exitCode = 1;

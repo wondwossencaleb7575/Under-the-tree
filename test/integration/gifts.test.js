@@ -119,17 +119,33 @@ test('duplicates: the same submission twice stores one gift', async () => {
   assert.equal(await count(), before + 1);
 });
 
-test('duplicates: the same text again from the same network within 24h is stored once, answered the same way', async () => {
+test('P4-01: the same words from the same network are separate gifts, never silently dropped', async () => {
   const c = client(t.base);
   const before = await count();
-  const a = await placeGift(t, c, slug, { message: 'Same  words' });
-  const b = await placeGift(t, c, slug, { message: 'same words' });
-  assert.equal(a.status, b.status);
-  assert.equal(a.headers.get('location'), b.headers.get('location'));
+  const mom = await placeGift(t, c, slug, { message: 'Merry Christmas, we love you!', sender_mode: 'signed', sender_name: 'Mom' });
+  const dad = await placeGift(t, c, slug, { message: 'Merry Christmas, we love you!', sender_mode: 'signed', sender_name: 'Dad' });
+  const anon = await placeGift(t, c, slug, { message: 'Merry Christmas, we love you!' });
+  for (const r of [mom, dad, anon]) assert.equal(r.status, 303);
+  assert.equal(await count(), before + 3);
+});
+
+test('P4-08: the same idempotency key with different content is refused (409), not dropped or overwritten', async () => {
+  const c = client(t.base);
+  const key = randomUUID();
+  const before = await count();
+  assert.equal((await placeGift(t, c, slug, { message: 'first version', idempotency_key: key })).status, 303);
+  const edited = await placeGift(t, c, slug, { message: 'edited version', idempotency_key: key });
+  assert.equal(edited.status, 409);
+  assert.match(edited.text, /already under the tree/);
+  assert.ok(edited.text.includes('edited version'), 'what they wrote is kept on the page');
+  const fresh = /name="idempotency_key" value="([0-9a-f-]{36})"/.exec(edited.text)?.[1];
+  assert.ok(fresh && fresh !== key, 'the form carries a new key, so pressing again sends a new gift');
   assert.equal(await count(), before + 1);
-  const other = await placeGift(t, client(t.base), slug, { message: 'same words' });
-  assert.equal(other.status, 303);
-  assert.equal(await count(), before + 2, 'a different sender may send the same words');
+  const g = (await t.db.su.query('SELECT message_enc, id FROM utt.gifts WHERE tree_id = $1 AND idempotency_key = $2', [treeId, key])).rows[0];
+  assert.equal(decryptField(t.config.messageKeys, g.message_enc, giftAad(treeId, g.id, 'message')), 'first version');
+  const json = await c.post(`/send/${slug}`, { json: { ...GIFT, form_token: mint(t.config, 'gift', slug), idempotency_key: key, message: 'edited version' } });
+  assert.equal(json.status, 409);
+  assert.equal(json.json().error, 'already_placed');
 });
 
 test('concurrent identical submissions still store one gift', async () => {

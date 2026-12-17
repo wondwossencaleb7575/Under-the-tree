@@ -29,7 +29,7 @@ async function insertTree(c, { slug, tz = 'Africa/Addis_Ababa', keyHash = random
 async function insertGift(c, treeId, { anonymous = true, name = null, key = randomUUID(), hash = randomBytes(32) } = {}) {
   return c.query(
     `INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, sender_name_enc, is_anonymous,
-                            category, shape, wrapping_color, ribbon, content_hash)
+                            category, shape, wrapping_color, ribbon, request_hash)
      VALUES ($1, $2, $3, $4, $5, 'wish', 'round', 'gold', 'curly', $6)
      ON CONFLICT (tree_id, idempotency_key) DO NOTHING RETURNING id`,
     [treeId, key, bytes(40, 0xab), name, anonymous, hash],
@@ -126,7 +126,7 @@ describe('database rules (migration 0001, as utt_app)', () => {
   });
 
   test('C10-C12 the app role cannot read message, sender, anonymity or category', async () => {
-    for (const col of ['message_enc', 'sender_name_enc', 'is_anonymous', 'category', 'abuse_ref', 'opened_at']) {
+    for (const col of ['message_enc', 'sender_name_enc', 'is_anonymous', 'category', 'abuse_ref', 'opened_at', 'content_hash']) {
       await expectPgError(app.query(`SELECT ${col} FROM utt.gifts`), '42501');
     }
   });

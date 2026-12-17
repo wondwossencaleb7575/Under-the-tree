@@ -22,10 +22,12 @@ export async function loadPublicTree(store, req, slug) {
 
 /**
  * Shapes the timing facts every tree page needs, from the database clock.
- * @param {{ reveal_at: Date, server_now: Date, status: string, gifts_paused?: boolean }} tree
+ * @param {{ reveal_at: Date, server_now: Date, status: string, gifts_paused?: boolean, revealed?: boolean }} tree
  */
 export function treeTiming(tree) {
-  const revealed = tree.server_now.getTime() >= tree.reveal_at.getTime();
+  // `revealed` comes from utt.reveal_reached() in the same query (the one
+  // reveal rule); the comparison is only a fallback for rows built by hand.
+  const revealed = typeof tree.revealed === 'boolean' ? tree.revealed : tree.server_now.getTime() >= tree.reveal_at.getTime();
   const paused = tree.gifts_paused === true;
   return {
     revealed,

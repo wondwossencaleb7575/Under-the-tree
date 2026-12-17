@@ -305,7 +305,7 @@ test('reduced motion: animations and falling snow are switched off', async () =>
 
 test('many gifts: the page draws at most 48 boxes, stays small and shows "+N more"', async () => {
   const s = await createTree(t, client(t.base));
-  await t.db.su.query(`INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon, pattern, content_hash, abuse_ref)
+  await t.db.su.query(`INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon, pattern, request_hash, abuse_ref)
     SELECT $1, gen_random_uuid(), $2, true, 'wish', (ARRAY['square','rectangle','tall','round'])[1 + i % 4], (ARRAY['red','green','gold','silver','blue','purple','white','pink'])[1 + i % 8],
            (ARRAY['classic_bow','satin','curly','star_bow'])[1 + i % 4], (ARRAY['none','stripes','dots','snowflakes','stars'])[1 + i % 5], sha256(i::text::bytea), sha256(i::text::bytea)
     FROM generate_series(1, 1500) i`, [s.treeId, randomBytes(64)]);

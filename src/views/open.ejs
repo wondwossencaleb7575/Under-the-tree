@@ -1,0 +1,37 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-open' }) %>
+<div class="narrow narrow-wide">
+  <header class="page-head center">
+    <p class="eyebrow">Merry Christmas</p>
+    <h1 class="h1" tabindex="-1" data-autofocus><%= tree.display_name %>, your gifts are here!</h1>
+    <% if (total === 0) { %>
+    <p class="lede-sm">No gifts were left under your tree this year. Thank you for sharing your tree, and Merry Christmas.</p>
+    <% } else { %>
+    <p class="lede-sm">You've opened <strong><%= opened %></strong> of <strong><%= plural(total, 'gift', 'gifts') %></strong>. Tap a gift to unwrap it.</p>
+    <progress class="open-progress" max="<%= total %>" value="<%= opened %>" aria-label="Gifts opened"><%= opened %> of <%= total %></progress>
+    <% } %>
+  </header>
+  <% if (total > 0) { %>
+  <ul class="open-grid" data-decor="<%= tree.gift_decor %>">
+    <% boxes.forEach((b, i) => { const n = (page - 1) * perPage + i + 1; %>
+    <li>
+      <a class="open-box<%= b.opened ? ' is-opened' : '' %>" href="/my-tree/open/<%= b.id %>">
+        <%- svg.gift({ shape: b.shape, color: b.wrapping_color, ribbon: b.ribbon, pattern: b.pattern, className: 'open-box-art' }) %>
+        <span class="open-box-label"><%= b.opened ? 'Opened' : 'Unwrap' %><span class="sr-only">: gift <%= n %></span></span>
+      </a>
+    </li>
+    <% }) %>
+  </ul>
+  <% if (pages > 1) { %>
+  <nav class="pager" aria-label="Pages of gifts">
+    <% if (page > 1) { %><a class="btn btn-ghost" href="/my-tree/open?page=<%= page - 1 %>" rel="prev">Previous</a><% } %>
+    <span class="muted">Page <%= page %> of <%= pages %></span>
+    <% if (page < pages) { %><a class="btn btn-ghost" href="/my-tree/open?page=<%= page + 1 %>" rel="next">Next</a><% } %>
+  </nav>
+  <% } %>
+  <% } %>
+  <div class="cta-row center">
+    <% if (opened > 0) { %><a class="btn btn-gold" href="/my-tree/memories">Your memory book</a><% } %>
+    <a class="btn btn-ghost" href="/my-tree">Back to my tree</a>
+  </div>
+</div>
+<%- include('partials/foot') %>

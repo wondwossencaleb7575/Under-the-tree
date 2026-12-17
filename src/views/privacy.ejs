@@ -15,12 +15,14 @@
     <li>A one-way, keyed fingerprint of your recovery key. We never store the key itself, so we can't show it again or recover it for you.</li>
     <li>A sign-in record for each browser that manages your tree: a one-way fingerprint of the cookie, and when it was created, last used and expires.</li>
     <li>A short activity list for your tree (for example "signed in with the recovery key", "new gifts paused"), shown only to you on <a class="link" href="/my-tree">My tree</a>. It never says who sent gifts or what they wrote.</li>
+    <li>From Christmas Day, when you first open each gift, so your memory book can show them in the order you opened them.</li>
   </ul>
   <h3 class="h3">When you leave a gift</h3>
   <ul>
     <li>Your message and, if you sign it, the name you type. Both are <strong>encrypted</strong> (AES-256-GCM) before they are stored.</li>
     <li>Whether the gift is anonymous, its category and how it is wrapped (shape, colour, ribbon, pattern).</li>
     <li>When it was placed, and a code made from your network address with a secret key. We don't store your IP address itself, but because we hold the key we could check whether a particular address made a code, so this is not anonymous in the strict sense. We use it only to deal with abuse such as spam floods, and we erase it <strong>30 days</strong> after the gift was placed.</li>
+    <li>A code made from your gift's contents with a secret key, so that pressing "Place Gift" twice never leaves two gifts and a changed gift is never mixed up with the first one. It can't be turned back into your message, and we erase it <strong>1 day</strong> after the gift was placed.</li>
   </ul>
   <h3 class="h3">Technical records</h3>
   <ul>
@@ -47,7 +49,8 @@
   </ul>
 
   <h2 class="h2">How long we keep it</h2>
-  <p>Everything (trees, gifts, sign-in records, reports and the moderators' log) is deleted on <strong>31 March 2027</strong>. A scheduled job runs every day and deletes each kind of record by the deadline given above. You can delete your tree and all of its gifts at any time from <a class="link" href="/my-tree">My tree</a>. That deletion takes effect immediately. Our database provider's backups may hold a copy for a short time afterwards before it is overwritten.</p>
+  <p>Everything (trees, gifts, sign-in records, reports and the moderators' log) is deleted on <strong>31 March 2027</strong>. A scheduled job runs every day and deletes each kind of record by the deadline given above. You can delete your tree and all of its gifts at any time from <a class="link" href="/my-tree">My tree</a>. That deletion takes effect immediately in the live service.</p>
+  <p>We keep backup copies of the database so that gifts aren't lost if something goes wrong. Backups are kept for no more than <strong>14 days</strong> and then deleted, so something you delete can remain in a backup for up to 14 days. Messages and names stay encrypted in backups, and the encryption keys are kept separately from them. The last backups are deleted by <strong>14 April 2027</strong>.</p>
 
   <h2 class="h2">Age</h2>
   <p>Under the Tree is for people aged 13 and over.</p>

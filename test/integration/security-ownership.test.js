@@ -104,7 +104,7 @@ test('pause gifts: the public page says so, new gifts are refused at every layer
   const { appClient } = await import('../helpers/db.js');
   const app = await appClient(t.db);
   try {
-    await assert.rejects(app.query(`INSERT INTO utt.gifts (id, tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon, pattern, content_hash)
+    await assert.rejects(app.query(`INSERT INTO utt.gifts (id, tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon, pattern, request_hash)
       VALUES (gen_random_uuid(), $1, gen_random_uuid(), decode(repeat('ab', 40), 'hex'), true, 'wish', 'square', 'red', 'classic_bow', 'none', decode(repeat('cd', 32), 'hex'))`, [o.treeId]), (e) => e.hint === 'utt:paused');
   } finally { await app.end(); }
   assert.equal((await client(t.base).get(`/api/trees/${o.slug}`)).json().giftCount, 1);

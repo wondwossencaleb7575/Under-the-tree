@@ -1,0 +1,17 @@
+# Phase 4 volume probes, run 2026-12-17T19:44:02Z (before any Phase 4 change), as the app role with statement_timeout 5s
+
+$ p4-volume 2000 trees x 100 gifts, purge on 25 Jan then 31 Mar
+setup: 2000 trees x 100 gifts = 200000 gifts in 8207 ms
+30-day clearing only (25 Jan): FAILED after 5001 ms (57014)
+purge as app role (5 s timeout): OK in 1125 ms {"trees":2000,"rate_limits":0,"admin_sessions":0,"owner_sessions":0,"admin_audit_log":0,"used_challenges":0,"gift_fingerprints_cleared":0,"reporter_fingerprints_cleared":0}
+left after purge attempt: {"trees":0,"gifts":0}
+
+$ p4-volume 2000 x 100, single purge on 31 Mar
+setup: 2000 trees x 100 gifts = 200000 gifts in 8338 ms
+purge as app role (5 s timeout): FAILED after 5001 ms with 57014 (canceling statement due to statement timeout)
+left after purge attempt: {"trees":2000,"gifts":200000}
+
+$ p4-bigtree 1000 10000 50000
+delete one tree with 1000 gifts: ok=true in 6 ms
+delete one tree with 10000 gifts: ok=true in 29 ms
+delete one tree with 50000 gifts: ok=true in 125 ms

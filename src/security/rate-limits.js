@@ -28,6 +28,8 @@ export const RULES = Object.freeze({
   // owners: per tree and per session
   ownerWrite: { window: 600, soft: null, hard: 120 },
   ownerWriteSession: { window: 600, soft: null, hard: 60 },
+  // unwrapping gifts after the reveal: idempotent, so only a flood guard
+  ownerOpen: { window: 600, soft: null, hard: 600 },
   rotateKey: { window: 86_400, soft: null, hard: 5 },
   keyCheck: { window: 3600, soft: null, hard: 10 },
   // slug scanning

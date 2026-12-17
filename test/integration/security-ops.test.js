@@ -161,10 +161,10 @@ test('P3-11: two migration runs at once apply each migration exactly once', asyn
     await a.connect();
     await b.connect();
     const [ra, rb] = await Promise.all([runMigrations(a), runMigrations(b)]);
-    assert.equal(ra.length + rb.length, 2, 'each file applied once in total');
+    assert.equal(ra.length + rb.length, 3, 'each file applied once in total');
     assert.ok(ra.length === 0 || rb.length === 0, 'one runner did the work, the other found nothing pending');
     const { rows } = await a.query('SELECT version FROM utt_migrations.applied ORDER BY version');
-    assert.deepEqual(rows.map((r) => r.version), ['0001', '0002']);
+    assert.deepEqual(rows.map((r) => r.version), ['0001', '0002', '0003']);
   } finally {
     await a.end().catch(() => {});
     await b.end().catch(() => {});

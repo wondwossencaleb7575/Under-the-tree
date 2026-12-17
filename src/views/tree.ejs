@@ -7,17 +7,18 @@
       <% if (tree.greeting) { %><p class="tree-greeting"><%= tree.greeting %></p><% } %>
     </header>
     <div class="tree-panel">
-      <p class="gift-count" data-gift-count><span class="gift-count-num"><%= tree.gift_count.toLocaleString('en-US') %></span> <%= tree.gift_count === 1 ? 'sealed gift' : 'sealed gifts' %> under the tree</p>
+      <p class="gift-count" data-gift-count><span class="gift-count-num"><%= tree.gift_count.toLocaleString('en-US') %></span> <%= timing.revealed ? (tree.gift_count === 1 ? 'gift' : 'gifts') : (tree.gift_count === 1 ? 'sealed gift' : 'sealed gifts') %> under the tree</p>
       <% if (!timing.revealed && tree.gifts_paused) { %>
         <p class="small muted">New gifts are paused for now.</p>
       <% } %>
       <% if (timing.revealed) { %>
         <p class="lede-sm">Merry Christmas! These gifts are ready for <%= tree.display_name %> to open.</p>
       <% } else { %>
-        <%- include('partials/countdown', { cd: { ...timing, label: 'Opens on Christmas Day in' } }) %>
+        <%- include('partials/countdown', { cd: { ...timing, label: 'Opens on Christmas Day in', statusUrl: `/api/trees/${tree.slug}` } }) %>
       <% } %>
       <div class="cta-row">
         <% if (timing.accepting) { %><a class="btn btn-gold btn-lg" href="/send/<%= tree.slug %>">Leave a Gift</a><% } %>
+        <% if (isOwner && timing.revealed) { %><a class="btn btn-gold btn-lg" href="/my-tree/open">Open your gifts</a><% } %>
         <% if (isOwner) { %><a class="btn btn-ghost" href="/my-tree">Manage my tree</a><% } else { %><a class="btn btn-ghost" href="/create">Make your own tree</a><% } %>
       </div>
     </div>

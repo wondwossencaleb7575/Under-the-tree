@@ -45,7 +45,7 @@ test('visitors never receive messages, sender names, keys or internal ids (HTML,
 
 test('the public JSON is an exact allowlist: tree look, count, box designs and times only', async () => {
   const j = (await client(t.base).get(`/api/trees/${owner.slug}`)).json();
-  assert.deepEqual(Object.keys(j).sort(), ['acceptingGifts', 'boxes', 'giftCount', 'revealAt', 'serverNow', 'tree']);
+  assert.deepEqual(Object.keys(j).sort(), ['acceptingGifts', 'boxes', 'giftCount', 'revealAt', 'revealed', 'serverNow', 'tree']);
   assert.deepEqual(Object.keys(j.tree).sort(), ['background', 'displayName', 'giftDecor', 'greeting', 'lights', 'ornaments', 'slug', 'snow', 'theme', 'topper']);
   assert.equal(j.giftCount, 2);
   for (const b of j.boxes) assert.deepEqual(Object.keys(b).sort(), ['color', 'pattern', 'ribbon', 'shape']);

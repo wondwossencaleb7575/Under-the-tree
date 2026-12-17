@@ -1,0 +1,150 @@
+TAP version 13
+# Subtest: database rules (migration 0002, as utt_app)
+    # Subtest: pause: a paused tree refuses gifts in the database itself; resuming accepts again
+    ok 1 - pause: a paused tree refuses gifts in the database itself; resuming accepts again
+      ---
+      duration_ms: 15.655124
+      type: 'test'
+      ...
+    # Subtest: pause: another owner, a stranger or a revoked session cannot pause a tree
+    ok 2 - pause: another owner, a stranger or a revoked session cannot pause a tree
+      ---
+      duration_ms: 10.100895
+      type: 'test'
+      ...
+    # Subtest: gifts are immutable: content, anonymity, tree and design cannot change, even for the table owner
+    ok 3 - gifts are immutable: content, anonymity, tree and design cannot change, even for the table owner
+      ---
+      duration_ms: 15.146971
+      type: 'test'
+      ...
+    # Subtest: replace key: free before the key is confirmed; afterwards the current key is required
+    ok 4 - replace key: free before the key is confirmed; afterwards the current key is required
+      ---
+      duration_ms: 13.666314
+      type: 'test'
+      ...
+    # Subtest: sign out everywhere ends every session of the tree, the caller included, and nothing else
+    ok 5 - sign out everywhere ends every session of the tree, the caller included, and nothing else
+      ---
+      duration_ms: 9.456277
+      type: 'test'
+      ...
+    # Subtest: security events: recorded by the database, visible only to that tree's owner, no secrets
+    ok 6 - security events: recorded by the database, visible only to that tree's owner, no secrets
+      ---
+      duration_ms: 17.803302
+      type: 'test'
+      ...
+    # Subtest: tree reports: active trees only, one open report per reporter network, no direct table access
+    ok 7 - tree reports: active trees only, one open report per reporter network, no direct table access
+      ---
+      duration_ms: 10.470969
+      type: 'test'
+      ...
+    # Subtest: gift reports: only the owner, only their own gift, only after the reveal
+    ok 8 - gift reports: only the owner, only their own gift, only after the reveal
+      ---
+      duration_ms: 17.241628
+      type: 'test'
+      ...
+    # Subtest: proof-of-work challenges are single-use and expire
+    ok 9 - proof-of-work challenges are single-use and expire
+      ---
+      duration_ms: 4.342478
+      type: 'test'
+      ...
+    # Subtest: administrators
+        # Subtest: the app role cannot create admins, read admin tables or call CLI-only functions
+        ok 1 - the app role cannot create admins, read admin tables or call CLI-only functions
+          ---
+          duration_ms: 5.329541
+          type: 'test'
+          ...
+        # Subtest: login material exists only for real usernames; disabled admins are flagged
+        ok 2 - login material exists only for real usernames; disabled admins are flagged
+          ---
+          duration_ms: 2.055655
+          type: 'test'
+          ...
+        # Subtest: a TOTP time step can be used once; disabled admins cannot start sessions
+        ok 3 - a TOTP time step can be used once; disabled admins cannot start sessions
+          ---
+          duration_ms: 7.571115
+          type: 'test'
+          ...
+        # Subtest: owner sessions, forged tokens and nothing at all get no admin answer
+        ok 4 - owner sessions, forged tokens and nothing at all get no admin answer
+          ---
+          duration_ms: 14.1435
+          type: 'test'
+          ...
+        # Subtest: the queue lists open reports without message text
+        ok 5 - the queue lists open reports without message text
+          ---
+          duration_ms: 4.048778
+          type: 'test'
+          ...
+        # Subtest: a reported gift can be read only while its report is open, and every read is audited
+        ok 6 - a reported gift can be read only while its report is open, and every read is audited
+          ---
+          duration_ms: 4.973997
+          type: 'test'
+          ...
+        # Subtest: remove / restore / dismiss a reported gift; actions are audited and the owner sees a removal event
+        ok 7 - remove / restore / dismiss a reported gift; actions are audited and the owner sees a removal event
+          ---
+          duration_ms: 9.24945
+          type: 'test'
+          ...
+        # Subtest: suspend closes the tree and its reports; delete needs the slug typed again; all audited
+        ok 8 - suspend closes the tree and its reports; delete needs the slug typed again; all audited
+          ---
+          duration_ms: 15.56168
+          type: 'test'
+          ...
+        # Subtest: admin sessions end after 30 idle minutes and after 8 hours at most; sign-out is audited
+        ok 9 - admin sessions end after 30 idle minutes and after 8 hours at most; sign-out is audited
+          ---
+          duration_ms: 35.82531
+          type: 'test'
+          ...
+        # Subtest: the audit log is append-only: no UPDATE, DELETE or TRUNCATE, not even for the table owner
+        ok 10 - the audit log is append-only: no UPDATE, DELETE or TRUNCATE, not even for the table owner
+          ---
+          duration_ms: 4.567414
+          type: 'test'
+          ...
+        1..10
+    ok 10 - administrators
+      ---
+      duration_ms: 119.843888
+      type: 'suite'
+      ...
+    # Subtest: purge: each kind of data goes at its deadline, not before
+    ok 11 - purge: each kind of data goes at its deadline, not before
+      ---
+      duration_ms: 47.313464
+      type: 'test'
+      ...
+    # Subtest: nothing in utt is executable by PUBLIC; new tables grant the app role nothing directly
+    ok 12 - nothing in utt is executable by PUBLIC; new tables grant the app role nothing directly
+      ---
+      duration_ms: 13.718901
+      type: 'test'
+      ...
+    1..12
+ok 1 - database rules (migration 0002, as utt_app)
+  ---
+  duration_ms: 454.71074
+  type: 'suite'
+  ...
+1..1
+# tests 21
+# suites 2
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 556.383574
