@@ -1,0 +1,58 @@
+<%- include('partials/head', { bodyClass: 'page-send', scripts: ['/js/gift-form.js'] }) %>
+<div class="send-backdrop" aria-hidden="true"><%- svg.scene(tree.background) %></div>
+<div class="builder builder--send">
+  <div class="builder-preview">
+    <div class="preview-sticky gift-stage">
+      <p class="eyebrow">A gift for <%= tree.display_name %></p>
+      <div class="gift-pedestal" data-decor="<%= tree.gift_decor %>">
+        <%- svg.gift({ shape: values.shape, color: values.wrapping_color, ribbon: values.ribbon, pattern: values.pattern, all: true, className: 'gift-preview' }) %>
+      </div>
+      <p class="muted small center">This is how your gift will look under the tree.</p>
+    </div>
+  </div>
+  <div class="builder-form">
+    <h1 class="h1">Leave a gift for <%= tree.display_name %></h1>
+    <p class="lede-sm">Write something from the heart. Your gift stays sealed until Christmas Day, and nobody else who visits this tree can read it.</p>
+    <% if (errors.form) { %><p class="alert alert-error" role="alert"><%= errors.form %></p><% } else if (Object.keys(errors).length) { %><p class="alert alert-error" role="alert">Please check the highlighted fields.</p><% } %>
+    <form class="form" method="post" action="/send/<%= tree.slug %>" novalidate data-once data-gift-form>
+      <input type="hidden" name="form_token" value="<%= formToken %>">
+      <input type="hidden" name="idempotency_key" value="<%= values.idempotency_key %>">
+      <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+
+      <div class="field<%= errors.message ? ' has-error' : '' %>">
+        <label class="label" for="message">Your message</label>
+        <textarea class="input message-input" id="message" name="message" rows="7" maxlength="1000" required placeholder="Write a memory, a wish, a thank you, or anything you'd like <%= tree.display_name %> to read on Christmas morning…" data-counter="1000" aria-describedby="message-counter<%= errors.message ? ' err-message' : '' %>"<% if (errors.message) { %> aria-invalid="true"<% } %>><%= values.message %></textarea>
+        <p class="counter" id="message-counter" data-counter-for="message" aria-live="polite"><%= [...(values.message || '')].length %> / 1,000</p>
+        <% if (errors.message) { %><p class="field-error" id="err-message"><%= errors.message %></p><% } %>
+      </div>
+
+      <%- include('partials/choices', { ch: { name: 'category', legend: 'What kind of gift is it?', list: o.CATEGORIES, current: values.category, kind: 'pill', error: errors.category, hint: 'Only ' + tree.display_name + ' sees this, on Christmas Day.' } }) %>
+
+      <fieldset class="choice-group<%= errors.sender_mode || errors.sender_name ? ' has-error' : '' %>">
+        <legend class="label">From</legend>
+        <div class="choices choices--pill">
+          <label class="choice"><input type="radio" name="sender_mode" value="signed"<%= values.sender_mode === 'signed' ? ' checked' : '' %> data-sender-mode><span class="choice-face"><span class="choice-label">Sign your gift</span></span></label>
+          <label class="choice"><input type="radio" name="sender_mode" value="anonymous"<%= values.sender_mode === 'anonymous' ? ' checked' : '' %> data-sender-mode><span class="choice-face"><span class="choice-label">Send anonymously</span></span></label>
+        </div>
+        <div class="field sender-name" data-sender-name>
+          <label class="label" for="sender_name">Your name <span class="muted">(shown to <%= tree.display_name %> on Christmas Day)</span></label>
+          <input class="input" id="sender_name" name="sender_name" type="text" maxlength="40" autocomplete="nickname" value="<%= values.sender_name %>"<% if (errors.sender_name) { %> aria-invalid="true" aria-describedby="err-sender_name"<% } %>>
+        </div>
+        <p class="hint" data-anon-note>Anonymous gifts are stored without any name.</p>
+        <% if (errors.sender_mode) { %><p class="field-error" id="err-sender_mode"><%= errors.sender_mode %></p><% } %>
+        <% if (errors.sender_name) { %><p class="field-error" id="err-sender_name"><%= errors.sender_name %></p><% } %>
+      </fieldset>
+
+      <h2 class="h3 form-section">Wrap your gift</h2>
+      <%- include('partials/choices', { ch: { name: 'shape', legend: 'Box shape', list: o.SHAPES, current: values.shape, kind: 'shape', error: errors.shape } }) %>
+      <%- include('partials/choices', { ch: { name: 'wrapping_color', legend: 'Wrapping colour', list: o.COLORS, current: values.wrapping_color, kind: 'color', error: errors.wrapping_color } }) %>
+      <%- include('partials/choices', { ch: { name: 'ribbon', legend: 'Ribbon', list: o.RIBBONS, current: values.ribbon, kind: 'ribbon', error: errors.ribbon } }) %>
+      <%- include('partials/choices', { ch: { name: 'pattern', legend: 'Pattern', list: o.PATTERNS, current: values.pattern, kind: 'pattern', error: errors.pattern } }) %>
+
+      <p class="hint">Please be kind. Messages that harass or threaten someone break our <a class="link" href="/terms">Terms</a>. <a class="link" href="/safety">Safety</a></p>
+      <button class="btn btn-gold btn-lg btn-block" type="submit" data-busy-label="Placing your gift…">Place Gift</button>
+    </form>
+    <p class="center"><a class="link" href="/tree/<%= tree.slug %>">Back to <%= tree.display_name %>'s tree</a></p>
+  </div>
+</div>
+<%- include('partials/foot') %>

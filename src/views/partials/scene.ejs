@@ -1,0 +1,18 @@
+<%#
+  One scene: background, falling snow, tree and gift boxes.
+  sc = { tree, boxes, extraBoxes, mode, idPrefix, allBackgrounds, label }
+  Only enum values and counts reach this markup; user text never does.
+%><%
+  const t = sc.tree;
+  const bgs = sc.allBackgrounds ? o.BACKGROUNDS.map((b) => b.value) : [t.background];
+  const boxes = sc.boxes || [];
+%><div class="scene scene--<%= sc.mode %>" data-bg="<%= t.background %>" data-snow="<%= t.snow %>" data-decor="<%= t.gift_decor %>"<% if (sc.label) { %> role="img" aria-label="<%= sc.label %>"<% } else { %> aria-hidden="true"<% } %>>
+  <div class="scene-bgs"><% for (const bg of bgs) { %><%- svg.scene(bg) %><% } %></div>
+  <canvas class="snowfall" aria-hidden="true"></canvas>
+  <div class="stage">
+    <div class="tree-wrap"><%- svg.tree({ theme: t.theme, lights: t.lights, ornaments: t.ornaments, topper: t.topper, idPrefix: sc.idPrefix }) %></div>
+    <ul class="gifts" aria-hidden="true"><% boxes.forEach((b, i) => { %><li class="slot slot-<%= i %>"><%- svg.gift({ shape: b.shape, color: b.wrapping_color, ribbon: b.ribbon, pattern: b.pattern }) %></li><% }) %></ul>
+    <% if (sc.extraBoxes > 0) { %><p class="more-gifts" aria-hidden="true">+<%= sc.extraBoxes.toLocaleString('en-US') %> more</p><% } %>
+  </div>
+  <div class="scene-vignette" aria-hidden="true"></div>
+</div>

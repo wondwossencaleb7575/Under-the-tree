@@ -1,0 +1,63 @@
+Captured 2026-12-17T15:23:59.978Z against a throwaway test database (random port; slug and ids are test data).
+Two gifts were placed whose message contains "CANARY-MESSAGE-EVIDENCE"; one is signed "CANARY-SENDER-EVIDENCE".
+
+=== GET /api/trees/<slug> -> 200 (482 bytes)
+content-type: application/json; charset=utf-8
+cache-control: no-store
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+referrer-policy: strict-origin-when-cross-origin
+x-robots-tag: noindex
+x-frame-options: DENY
+x-content-type-options: nosniff
+contains message canary: false | contains sender canary: false | contains recovery key: false | contains internal tree id: false
+body: {"tree":{"slug":"<slug>","displayName":"Hana","greeting":"Merry Christmas!","theme":"snowy","background":"village","lights":"multicolor","ornaments":"gold","topper":"angel","snow":"flurry","giftDecor":"sparkles"},"giftCount":2,"boxes":[{"shape":"tall","color":"blue","ribbon":"curly","pattern":"stars"},{"shape":"square","color":"red","ribbon":"classic_bow","pattern":"none"}],"revealAt":"2026-12-24T21:00:00.000Z","serverNow":"2026-12-17T15:23:59.981Z","acceptingGifts":true}
+
+=== GET /tree/<slug> -> 200 (42073 bytes)
+content-type: text/html; charset=utf-8
+cache-control: private, no-cache
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+referrer-policy: strict-origin-when-cross-origin
+x-robots-tag: noindex
+x-frame-options: DENY
+x-content-type-options: nosniff
+contains message canary: false | contains sender canary: false | contains recovery key: false | contains internal tree id: false
+
+=== GET /send/<slug> -> 200 (59959 bytes)
+content-type: text/html; charset=utf-8
+cache-control: no-store
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+referrer-policy: strict-origin-when-cross-origin
+x-robots-tag: noindex
+x-frame-options: DENY
+x-content-type-options: nosniff
+contains message canary: false | contains sender canary: false | contains recovery key: false | contains internal tree id: false
+
+=== GET /tree/<slug>/qr.svg -> 200 (1505 bytes)
+content-type: image/svg+xml; charset=utf-8
+cache-control: public, max-age=86400
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+referrer-policy: strict-origin-when-cross-origin
+x-frame-options: DENY
+x-content-type-options: nosniff
+contains message canary: false | contains sender canary: false | contains recovery key: false | contains internal tree id: false
+
+=== GET /api/me -> 200 (14 bytes)
+content-type: application/json; charset=utf-8
+cache-control: no-store
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+referrer-policy: same-origin
+x-robots-tag: noindex, nofollow
+x-frame-options: DENY
+x-content-type-options: nosniff
+contains message canary: false | contains sender canary: false | contains recovery key: false | contains internal tree id: false
+body: {"owner":null}
+
+=== GET /api/trees/zzzzzzzzzzzz -> 404 (169 bytes)
+content-type: application/json; charset=utf-8
+cache-control: no-store
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+referrer-policy: strict-origin-when-cross-origin
+x-frame-options: DENY
+x-content-type-options: nosniff
+contains message canary: false | contains sender canary: false | contains recovery key: false | contains internal tree id: false
+body: {"error":"tree_not_found","message":"We couldn't find that tree. Check the link, or ask its owner to share it again.","requestId":"65822a51-9d0f-47da-86fe-bda4964a420b"}

@@ -1,0 +1,26 @@
+<%#
+  A group of radio "cards". ch = { name, legend, list, current, kind, hint, error, cols }
+  kind picks the little picture drawn on each card.
+%><fieldset class="choice-group<%= ch.error ? ' has-error' : '' %>"<% if (ch.error) { %> aria-describedby="err-<%= ch.name %>"<% } %>>
+  <legend class="label"><%= ch.legend %></legend>
+  <% if (ch.hint) { %><p class="hint"><%= ch.hint %></p><% } %>
+  <div class="choices choices--<%= ch.kind %>">
+    <% for (const opt of ch.list) { %>
+    <label class="choice">
+      <input type="radio" name="<%= ch.name %>" value="<%= opt.value %>"<%= ch.current === opt.value ? ' checked' : '' %>>
+      <span class="choice-face">
+        <% if (ch.kind === 'theme') { %><svg class="pic pic-theme" data-theme="<%= opt.value %>" viewBox="0 0 40 48" aria-hidden="true" focusable="false"><path class="pt-tree" d="M20 4L34 38H6z"/><path class="pt-snow" d="M13 22q7 3 14 0M9 31q11 4 22 0"/><rect class="pt-trunk" x="17.5" y="38" width="5" height="6"/><circle class="pt-dot d1" cx="16" cy="26" r="1.8"/><circle class="pt-dot d2" cx="24" cy="31" r="1.8"/><circle class="pt-dot d3" cx="21" cy="18" r="1.5"/></svg>
+        <% } else if (ch.kind === 'bg') { %><span class="pic pic-bg pic-bg-<%= opt.value %>" aria-hidden="true"></span>
+        <% } else if (ch.kind === 'color') { %><span class="pic pic-color pic-color-<%= opt.value %>" aria-hidden="true"></span>
+        <% } else if (ch.kind === 'shape') { %><%- svg.gift({ shape: opt.value, color: 'gold', ribbon: 'classic_bow', pattern: 'none', className: 'pic' }) %>
+        <% } else if (ch.kind === 'ribbon') { %><%- svg.gift({ shape: 'square', color: 'white', ribbon: opt.value, pattern: 'none', className: 'pic' }) %>
+        <% } else if (ch.kind === 'pattern') { %><%- svg.gift({ shape: 'square', color: 'green', ribbon: 'satin', pattern: opt.value, className: 'pic' }) %>
+        <% } else if (ch.kind === 'icon') { %><span class="pic pic-icon pic-<%= ch.name %>-<%= opt.value %>" aria-hidden="true"></span>
+        <% } %>
+        <span class="choice-label"><%= opt.label %></span>
+      </span>
+    </label>
+    <% } %>
+  </div>
+  <% if (ch.error) { %><p class="field-error" id="err-<%= ch.name %>"><%= ch.error %></p><% } %>
+</fieldset>

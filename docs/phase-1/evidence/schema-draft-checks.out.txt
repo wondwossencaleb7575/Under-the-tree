@@ -1,0 +1,25 @@
+ C01 all 449 allowlisted zones inside bounds: PASS
+ C02 POSIX string XXX-20 not allowlisted: PASS
+ C03 Addis reveal = 2026-12-24 21:00Z: PASS
+ C04 New York reveal = 2026-12-25 05:00Z: PASS
+ C05 POSIX timezone rejected on insert: PASS
+ C06 app cannot write reveal_at: PASS
+ C07 app cannot read owner_key_hash: PASS
+ C08 anonymous gift with a sender name rejected: PASS
+ C09 duplicate submission stored once: PASS
+ C10 app cannot read message_enc: PASS
+ C11 app cannot read sender_name_enc: PASS
+ C12 app cannot read category before reveal (column not granted): PASS
+ C13 timezone locked once gifts exist: PASS
+ C14 sealed on Dec 17: PASS
+ C15 sealed one second before Addis midnight: PASS
+ C16 gift still accepted one second before reveal: PASS
+ C17 opens at Addis midnight (3 gifts): PASS
+ C18 anonymous gift returns no sender data: PASS
+ C19 New York owner gets 0 gifts (own tree only, still sealed): PASS
+ C20 unknown session token gets nothing: PASS
+ C21 gifts refused after the reveal: PASS
+ C22 revoked session gets nothing: PASS
+ C23 recovery with correct key hash starts a session: PASS
+ C24 recovery with wrong key hash returns nothing: PASS
+ C25 rate limit allows 2 then refuses the 3rd: PASS

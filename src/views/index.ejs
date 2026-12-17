@@ -1,0 +1,65 @@
+<%- include('partials/head', { bodyClass: 'page-home' }) %>
+<section class="hero">
+  <%- include('partials/scene', { sc: { tree: samples.heroTree, boxes: samples.boxes, mode: 'hero', idPrefix: 'hero' } }) %>
+  <div class="hero-copy">
+    <p class="eyebrow">Christmas 2026</p>
+    <h1 class="display">This Christmas, leave a little love under someone's tree.</h1>
+    <p class="lede">Create your own Christmas tree, share it with the people who matter, and collect little gifts filled with words you'll open on Christmas Day.</p>
+    <div class="cta-row">
+      <a class="btn btn-gold btn-lg" href="/create">Create My Tree</a>
+      <a class="btn btn-ghost btn-lg" href="#how-it-works">How It Works</a>
+    </div>
+  </div>
+</section>
+
+<section class="section countdown-section" aria-label="Countdown to Christmas Day">
+  <%- include('partials/countdown', { cd: countdown }) %>
+</section>
+
+<section class="section how" id="how-it-works" aria-labelledby="how-h" tabindex="-1">
+  <h2 class="h2 center" id="how-h">How it works</h2>
+  <ol class="steps">
+    <li class="step card">
+      <span class="step-num" aria-hidden="true">1</span>
+      <svg class="step-art" viewBox="0 0 80 80" aria-hidden="true" focusable="false"><path class="sa-tree" d="M40 8l20 30h-9l13 20H16l13-20h-9z"/><rect class="sa-trunk" x="36" y="58" width="8" height="10"/><path class="sa-star" d="M40 2l2 4.3 4.7.6-3.4 3.2.9 4.6L40 12.4l-4.2 2.3.9-4.6-3.4-3.2 4.7-.6z"/><circle class="sa-dot" cx="34" cy="34" r="2.4"/><circle class="sa-dot gold" cx="46" cy="44" r="2.4"/><circle class="sa-dot" cx="38" cy="50" r="2.4"/></svg>
+      <h3 class="h3">Create your tree</h3>
+      <p>Make a personalized Christmas tree of your own.</p>
+    </li>
+    <li class="step card">
+      <span class="step-num" aria-hidden="true">2</span>
+      <svg class="step-art" viewBox="0 0 80 80" aria-hidden="true" focusable="false"><circle class="sa-node" cx="22" cy="40" r="9"/><circle class="sa-node" cx="58" cy="20" r="9"/><circle class="sa-node" cx="58" cy="60" r="9"/><path class="sa-line" d="M30 36l20-12M30 44l20 12"/></svg>
+      <h3 class="h3">Share the magic</h3>
+      <p>Send your unique tree link to friends, family, and loved ones.</p>
+    </li>
+    <li class="step card">
+      <span class="step-num" aria-hidden="true">3</span>
+      <%- svg.gift({ shape: 'square', color: 'red', ribbon: 'classic_bow', pattern: 'none', className: 'step-art' }) %>
+      <h3 class="h3">Open your gifts</h3>
+      <p>Come back on Christmas Day and discover the messages waiting underneath your tree.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="section privacy-explainer" aria-labelledby="privacy-h">
+  <div class="split">
+    <div>
+      <p class="eyebrow">Sealed until Christmas</p>
+      <h2 class="h2" id="privacy-h">Every gift stays wrapped until Christmas Day</h2>
+      <p class="lede-sm">Visitors can see how many gifts are under your tree and how they are wrapped. Nobody can see what is inside: not other visitors, and not you either, until midnight on 25 December in your timezone.</p>
+    </div>
+    <ul class="tick-list">
+      <li><strong>No accounts.</strong> We never ask for your email, phone number or legal name.</li>
+      <li><strong>Messages are encrypted</strong> when stored, and are only ever shown to the tree's owner, from Christmas Day.</li>
+      <li><strong>Anonymous means anonymous.</strong> When a gift is sent anonymously, no name is stored with it.</li>
+      <li><strong>Gone after the season.</strong> Trees and gifts are deleted on 31 March 2027.</li>
+    </ul>
+  </div>
+  <p class="center"><a class="link" href="/privacy">Read the Privacy Policy</a></p>
+</section>
+
+<section class="section final-cta" aria-labelledby="cta-h">
+  <h2 class="h2 center" id="cta-h">Your tree is waiting</h2>
+  <p class="center lede-sm">It takes about a minute. Then share your link and watch the gifts gather.</p>
+  <p class="center"><a class="btn btn-gold btn-lg" href="/create">Create My Tree</a></p>
+</section>
+<%- include('partials/foot') %>

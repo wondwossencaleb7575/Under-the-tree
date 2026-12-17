@@ -1,0 +1,42 @@
+Under the Tree: reveal-time spike (Phase 1), run 2026-12-17
+=============================================================
+Environment: PostgreSQL 16 (throwaway cluster, deleted after the run), Node v22.23.5.
+Question: what UTC instant is "2026-12-25 00:00 in the owner's timezone", and what
+inputs can break that calculation?
+
+1) make_timestamptz(2026,12,25,0,0,0, tz) AT TIME ZONE 'UTC' in PostgreSQL
+   Pacific/Kiritimati   | 2026-12-24 10:00:00   <- earliest real midnight (UTC+14)
+   Pacific/Auckland     | 2026-12-24 11:00:00   (summer time, UTC+13)
+   Australia/Lord_Howe  | 2026-12-24 13:00:00   (30-minute DST zone, UTC+11)
+   Australia/Sydney     | 2026-12-24 13:00:00
+   Asia/Kathmandu       | 2026-12-24 18:15:00   (UTC+5:45)
+   Africa/Addis_Ababa   | 2026-12-24 21:00:00   (UTC+3)
+   Europe/London        | 2026-12-25 00:00:00
+   America/St_Johns     | 2026-12-25 03:30:00   (UTC-3:30)
+   America/Santiago     | 2026-12-25 03:00:00   (summer time, UTC-3)
+   America/New_York     | 2026-12-25 05:00:00
+   Pacific/Pago_Pago    | 2026-12-25 11:00:00   <- latest inhabited midnight (UTC-11)
+   Etc/GMT+12           | 2026-12-25 12:00:00   (uninhabited "anywhere on earth" zone)
+
+2) Node Intl cross-check (independent algorithm): identical results for
+   Pacific/Kiritimati, Australia/Lord_Howe, Asia/Kathmandu, Africa/Addis_Ababa,
+   America/St_Johns, Etc/GMT+12.
+
+3) DST gap handling: local midnight that does not exist
+   make_timestamptz(2026,9,6,0,0,0,'America/Santiago') -> 2026-09-06 04:00 UTC
+   (= 01:00 local, the first valid instant after the gap). Not relevant to
+   25 December in any current zone, but the behaviour is safe.
+
+4) FINDING: PostgreSQL accepts strings that are not IANA zones
+   EST        | 2026-12-25 05:00:00
+   XXX-20     | 2026-12-24 04:00:00   <- 6 h before the earliest real midnight
+   <+15>-15   | 2026-12-24 09:00:00
+   UTC+12     | 2026-12-25 12:00:00   <- POSIX sign is inverted: this is UTC-12
+   Node Intl rejects 'XXX-20' (RangeError). PostgreSQL does not.
+   => The client-supplied timezone must be checked against an allowlist of IANA
+      region zones BEFORE it reaches the database calculation, and reveal_at must
+      be bounded by a CHECK constraint. Both are in schema-draft.sql and proven by
+      checks C01, C02, C05 (schema-draft-checks.out.txt).
+
+5) Zone counts: pg_timezone_names = 499 rows; Node Intl.supportedValuesOf = 418
+   canonical zones; draft allowlist (region zones + UTC) = 449.

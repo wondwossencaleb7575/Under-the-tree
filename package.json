@@ -1,0 +1,31 @@
+{
+  "name": "under-the-tree",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Under the Tree: sealed Christmas gift messages under a personal tree.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.6 <23"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "secrets": "node scripts/gen-secrets.js",
+    "test": "node --test --test-concurrency=1 \"test/unit/**/*.test.js\" \"test/static/**/*.test.js\" \"test/sql/**/*.test.js\" \"test/integration/**/*.test.js\"",
+    "test:unit": "node --test \"test/unit/**/*.test.js\" \"test/static/**/*.test.js\"",
+    "test:sql": "node --test \"test/sql/**/*.test.js\"",
+    "test:integration": "node --test --test-concurrency=1 \"test/integration/**/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/**/*.test.js\"",
+    "build:og": "node scripts/build-og.js"
+  },
+  "dependencies": {
+    "ejs": "7.0.2",
+    "express": "5.3.0",
+    "pg": "8.23.1",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

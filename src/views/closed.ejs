@@ -1,0 +1,10 @@
+<%- include('partials/head', { bodyClass: 'page-simple' }) %>
+<div class="narrow center">
+  <h1 class="h1">Gifts are closed for this tree</h1>
+  <p class="lede-sm">Christmas morning has arrived for <%= tree.display_name %>, so the tree isn't accepting new gifts.</p>
+  <div class="cta-row center">
+    <a class="btn btn-gold" href="/tree/<%= tree.slug %>">See <%= tree.display_name %>'s tree</a>
+    <a class="btn btn-ghost" href="/">Home</a>
+  </div>
+</div>
+<%- include('partials/foot') %>

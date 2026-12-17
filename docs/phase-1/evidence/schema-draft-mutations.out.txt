@@ -1,0 +1,10 @@
+== mutation: M1 grant app role SELECT on message_enc
+ C10 app cannot read message_enc: FAIL (no error)
+== mutation: M2 remove the reveal-time condition from owner_open_gifts
+ C14 sealed on Dec 17: FAIL 2
+ C15 sealed one second before Addis midnight: FAIL 2
+== mutation: M3 drop the anonymity CHECK
+ C08 anonymous gift with a sender name rejected: FAIL (no error)
+ C09 duplicate submission stored once: FAIL 3
+ C16 gift still accepted one second before reveal: FAIL 4
+ C17 opens at Addis midnight (3 gifts): FAIL 4

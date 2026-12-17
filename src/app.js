@@ -1,0 +1,130 @@
+// Builds the Express app. Middleware order matters for security:
+// request context -> headers -> static -> size-limited body parsing ->
+// Origin check -> routes -> 404 -> error handler.
+import { createHash, randomUUID } from 'node:crypto';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import ejs from 'ejs';
+import * as options from './domain/options.js';
+import { formatDateTime, plural } from './render/format.js';
+import { giftDefs, giftSvg } from './render/gift.js';
+import { HERO_TREE, SAMPLE_BOXES } from './render/samples.js';
+import { sceneSvg } from './render/scenes.js';
+import { treeSvg } from './render/tree.js';
+import { AppError, notFound } from './security/errors.js';
+import { securityHeaders } from './security/headers.js';
+import { clientIp, ipTag } from './security/client-ip.js';
+import { log, routePattern } from './security/logger.js';
+import { originCheck } from './security/session.js';
+import { createRoutes } from './routes/index.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const VIEWS_DIR = path.join(ROOT, 'src', 'views');
+
+/** Content hashes for cache-busting static asset URLs. */
+function assetVersions() {
+  /** @type {Map<string, string>} */
+  const map = new Map();
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else map.set(`/${path.relative(PUBLIC_DIR, full).split(path.sep).join('/')}`, createHash('sha256').update(readFileSync(full)).digest('hex').slice(0, 10));
+    }
+  };
+  walk(PUBLIC_DIR);
+  return map;
+}
+
+/**
+ * @param {{ config: ReturnType<typeof import('./config.js').loadConfig>, store: import('./db/store.js').Store }} deps
+ */
+export function createApp({ config, store }) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', false);
+  app.set('etag', false);
+  app.engine('ejs', ejs.renderFile);
+  app.set('view engine', 'ejs');
+  app.set('views', VIEWS_DIR);
+  if (config.isProd) app.set('view cache', true);
+
+  const versions = assetVersions();
+  Object.assign(app.locals, {
+    asset: (/** @type {string} */ p) => `${p}?v=${versions.get(p) ?? 'dev'}`,
+    svg: { tree: treeSvg, scene: sceneSvg, gift: giftSvg, giftDefs },
+    o: options,
+    labelOf: options.labelOf,
+    plural,
+    formatDateTime,
+    samples: { boxes: SAMPLE_BOXES, heroTree: HERO_TREE },
+    site: {
+      name: 'Under the Tree',
+      tagline: 'Some gifts are meant to be opened with the heart.',
+      origin: config.appOrigin,
+      operatorName: config.operatorName,
+      contactEmail: config.contactEmail,
+    },
+  });
+
+  // Request context: id, client IP (kept in memory only), keyed IP tag for logs and limits.
+  app.use((req, res, next) => {
+    const r = /** @type {any} */ (req);
+    r.id = randomUUID();
+    r.clientIp = clientIp(req, config.clientIpHeader);
+    r.ipTag = ipTag(config.ipHashKey, r.clientIp);
+    const start = process.hrtime.bigint();
+    res.on('finish', () => {
+      log(res.statusCode >= 500 ? 'error' : 'info', {
+        event: 'request', reqId: r.id, method: req.method, route: routePattern(req), status: res.statusCode,
+        ms: Number((process.hrtime.bigint() - start) / 1_000_000n), ipTag: r.ipTag,
+      });
+    });
+    res.locals.reqId = r.id;
+    res.locals.path = req.path;
+    next();
+  });
+
+  app.use(securityHeaders(config));
+
+  app.use(express.static(PUBLIC_DIR, {
+    index: false,
+    dotfiles: 'ignore',
+    etag: false,
+    setHeaders: (res, filePath) => {
+      res.setHeader('Cache-Control', filePath.endsWith('robots.txt') ? 'public, max-age=3600' : 'public, max-age=31536000, immutable');
+    },
+  }));
+
+  app.use(express.urlencoded({ extended: false, limit: '16kb', parameterLimit: 40 }));
+  app.use(express.json({ limit: '16kb', strict: true }));
+  app.use(originCheck(config));
+
+  app.use(createRoutes({ config, store }));
+
+  app.use((_req, _res, next) => next(notFound()));
+
+  // eslint-disable-next-line no-unused-vars
+  app.use((/** @type {any} */ err, /** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res, /** @type {any} */ _next) => {
+    /** @type {AppError} */
+    let e;
+    if (err instanceof AppError) e = err;
+    else if (err?.type === 'entity.too.large') e = new AppError(413, 'too_large', 'That was too much to fit in one gift. Please shorten it and try again.');
+    else if (err?.type === 'entity.parse.failed' || err?.type === 'parameters.too.many') e = new AppError(400, 'bad_request', "We couldn't read that request.");
+    else {
+      e = new AppError(500, 'server_error', 'Something went wrong on our side. Please try again in a moment.');
+      log('error', { event: 'unhandled_error', reqId: /** @type {any} */ (req).id, route: routePattern(req), errName: err?.name, errCode: err?.code });
+    }
+    if (e.retryAfter) res.setHeader('Retry-After', String(e.retryAfter));
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(e.status);
+    const wantsJson = req.path.startsWith('/api/') || req.is('application/json') || (req.headers.accept ?? '').startsWith('application/json');
+    if (wantsJson) return res.json({ error: e.code, message: e.publicMessage, requestId: /** @type {any} */ (req).id });
+    return res.render('error', { title: e.status === 404 ? 'Not found' : 'Something went wrong', status: e.status, message: e.publicMessage });
+  });
+
+  return app;
+}

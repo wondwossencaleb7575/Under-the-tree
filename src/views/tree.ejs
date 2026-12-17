@@ -1,0 +1,29 @@
+<%- include('partials/head', { bodyClass: 'page-tree' }) %>
+<section class="tree-page">
+  <%- include('partials/scene', { sc: { tree, boxes, extraBoxes, mode: 'full', idPrefix: 'tp', label: `${tree.display_name}'s Christmas tree with ${plural(tree.gift_count, 'sealed gift', 'sealed gifts')} underneath` } }) %>
+  <div class="tree-overlay">
+    <header class="tree-head">
+      <h1 class="display tree-title"><%= tree.display_name %>'s Christmas tree</h1>
+      <% if (tree.greeting) { %><p class="tree-greeting"><%= tree.greeting %></p><% } %>
+    </header>
+    <div class="tree-panel">
+      <p class="gift-count" data-gift-count><span class="gift-count-num"><%= tree.gift_count.toLocaleString('en-US') %></span> <%= tree.gift_count === 1 ? 'sealed gift' : 'sealed gifts' %> under the tree</p>
+      <% if (timing.revealed) { %>
+        <p class="lede-sm">Merry Christmas! These gifts are ready for <%= tree.display_name %> to open.</p>
+      <% } else { %>
+        <%- include('partials/countdown', { cd: { ...timing, label: 'Opens on Christmas Day in' } }) %>
+      <% } %>
+      <div class="cta-row">
+        <% if (timing.accepting) { %><a class="btn btn-gold btn-lg" href="/send/<%= tree.slug %>">Leave a Gift</a><% } %>
+        <% if (isOwner) { %><a class="btn btn-ghost" href="/my-tree">Manage my tree</a><% } else { %><a class="btn btn-ghost" href="/create">Make your own tree</a><% } %>
+      </div>
+    </div>
+  </div>
+</section>
+<% if (isOwner) { %>
+<div class="narrow">
+  <p class="alert alert-info">This is your tree. Only you see this panel. Share the link below. It never gives anyone control of your tree.</p>
+  <%- include('partials/share', { sh: { publicUrl, shareText, slug: tree.slug, name: tree.display_name } }) %>
+</div>
+<% } %>
+<%- include('partials/foot') %>

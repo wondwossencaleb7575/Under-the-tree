@@ -1,0 +1,52 @@
+<%
+  const pageTitle = locals.title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
+  const meta = Object.assign({
+    title: site.name,
+    description: 'Create your own Christmas tree, share it, and collect little gifts filled with words you will open on Christmas Day.',
+    image: `${site.origin}/img/og-default.jpg`,
+    url: `${site.origin}${locals.path === '/' ? '/' : locals.path}`,
+  }, locals.og || {});
+%><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title><%= pageTitle %></title>
+<meta name="description" content="<%= meta.description %>">
+<meta name="theme-color" content="#10182B">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="<%= site.name %>">
+<meta property="og:title" content="<%= meta.title %>">
+<meta property="og:description" content="<%= meta.description %>">
+<meta property="og:image" content="<%= meta.image %>">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A glowing Christmas tree with wrapped gifts underneath, in a snowy forest at night.">
+<meta property="og:url" content="<%= meta.url %>">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<%= meta.title %>">
+<meta name="twitter:description" content="<%= meta.description %>">
+<meta name="twitter:image" content="<%= meta.image %>">
+<link rel="icon" href="<%= asset('/favicon.svg') %>" type="image/svg+xml">
+<link rel="apple-touch-icon" href="<%= asset('/img/apple-touch-icon.png') %>">
+<link rel="preload" href="<%= asset('/fonts/cormorant-garamond-latin-500-normal.woff2') %>" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<%= asset('/fonts/inter-latin-400-normal.woff2') %>" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="<%= asset('/css/app.css') %>">
+<script src="<%= asset('/js/site.js') %>" defer></script>
+<% for (const s of (locals.scripts || [])) { %><script src="<%= asset(s) %>" defer></script>
+<% } %></head>
+<body class="<%= locals.bodyClass || '' %>">
+<%- svg.giftDefs() %>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="/" aria-label="<%= site.name %>, home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="bm-star" d="M16 1.5l1.6 3.4 3.7.4-2.8 2.5.8 3.6L16 9.6l-3.3 1.8.8-3.6-2.8-2.5 3.7-.4z"/><path class="bm-tree" d="M16 8l7 9h-3.4l5.4 7H6.999l5.4-7H9z"/><rect class="bm-gift" x="20" y="24" width="9" height="6.5" rx="1"/><rect class="bm-trunk" x="14.5" y="24" width="3" height="5"/></svg>
+    <span class="brand-name"><%= site.name %></span>
+  </a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="/create"<%= locals.path === '/create' ? ' aria-current=page' : '' %>>Create</a>
+    <a href="/my-tree"<%= locals.path === '/my-tree' ? ' aria-current=page' : '' %>>My tree</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">

@@ -1,0 +1,13 @@
+<%#
+  cd = { revealAtIso, serverNowIso, remaining, label, localChristmas }
+  localChristmas: the visitor's own midnight (landing page); otherwise the tree owner's.
+%><div class="countdown" data-countdown data-reveal-at="<%= cd.revealAtIso %>" data-server-now="<%= cd.serverNowIso %>"<% if (cd.localChristmas) { %> data-local-christmas<% } %>>
+  <p class="countdown-label"><%= cd.label %></p>
+  <div class="countdown-units" role="timer" aria-live="off">
+    <span class="cd-unit"><span class="cd-num" data-cd="days"><%= cd.remaining.days %></span><span class="cd-name">days</span></span>
+    <span class="cd-unit"><span class="cd-num" data-cd="hours"><%= String(cd.remaining.hours).padStart(2, '0') %></span><span class="cd-name">hours</span></span>
+    <span class="cd-unit"><span class="cd-num" data-cd="minutes"><%= String(cd.remaining.minutes).padStart(2, '0') %></span><span class="cd-name">minutes</span></span>
+    <span class="cd-unit"><span class="cd-num" data-cd="seconds"><%= String(cd.remaining.seconds).padStart(2, '0') %></span><span class="cd-name">seconds</span></span>
+  </div>
+  <p class="countdown-done" data-cd-done hidden>Merry Christmas! 🎄</p>
+</div>

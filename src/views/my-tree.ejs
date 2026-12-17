@@ -1,0 +1,71 @@
+<%- include('partials/head', { bodyClass: 'page-owner', scripts: ['/js/preview.js'] }) %>
+<div class="owner">
+  <header class="page-head">
+    <p class="eyebrow">My tree</p>
+    <h1 class="h1"><%= tree.display_name %>'s Christmas tree</h1>
+    <p class="lede-sm"><strong><%= plural(tree.gift_count, 'sealed gift', 'sealed gifts') %></strong> under your tree. <a class="link" href="/tree/<%= tree.slug %>">View public page</a></p>
+  </header>
+  <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
+  <% if (!keyConfirmed) { %>
+  <section class="card card-warn" aria-labelledby="nokey-h">
+    <h2 class="h3" id="nokey-h">You haven't confirmed saving your recovery key</h2>
+    <p>Without it, you can't get back into your tree if you lose this browser or clear its data. If you didn't save it, make a new one now. The old key will stop working.</p>
+    <form method="post" action="/my-tree/recovery-key" data-once>
+      <input type="hidden" name="form_token" value="<%= formToken %>">
+      <button class="btn btn-gold" type="submit">Get a new recovery key</button>
+    </form>
+  </section>
+  <% } %>
+
+  <div class="builder builder--owner">
+    <div class="builder-preview">
+      <div class="preview-sticky">
+        <%- include('partials/scene', { sc: { tree: values, boxes, extraBoxes, mode: 'preview', idPrefix: 'mt', allBackgrounds: true } }) %>
+        <div class="preview-caption">
+          <p class="preview-name serif" data-preview-out="name" data-fallback="Your tree"><%= values.display_name %></p>
+          <p class="preview-greeting" data-preview-out="greeting"><%= values.greeting || '' %></p>
+        </div>
+        <% if (timing.revealed) { %>
+          <p class="alert alert-info">Merry Christmas! Opening your gifts arrives in the next update.</p>
+        <% } else { %>
+          <%- include('partials/countdown', { cd: { ...timing, label: 'Your gifts open in' } }) %>
+        <% } %>
+      </div>
+    </div>
+    <div class="builder-form">
+      <%- include('partials/share', { sh: { publicUrl, shareText, slug: tree.slug, name: tree.display_name } }) %>
+
+      <section class="card" aria-labelledby="custom-h">
+        <h2 class="h3" id="custom-h">Customise your tree</h2>
+        <% if (Object.keys(errors).length) { %><p class="alert alert-error" role="alert">Please check the highlighted fields.</p><% } %>
+        <form class="form" method="post" action="/my-tree/customize" novalidate data-once data-tree-form>
+          <input type="hidden" name="form_token" value="<%= formToken %>">
+          <%- include('partials/tree-fields', { tf: { values, errors, zones, timezoneLocked, currentTimezone: tree.timezone } }) %>
+          <button class="btn btn-gold btn-block" type="submit" data-busy-label="Saving…">Save changes</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="keys-h">
+        <h2 class="h3" id="keys-h">Recovery key and devices</h2>
+        <p>Lost your recovery key, or worried someone else has it? Make a new one. The old key stops working and every other device is signed out.</p>
+        <form method="post" action="/my-tree/recovery-key" data-once>
+          <input type="hidden" name="form_token" value="<%= formToken %>">
+          <button class="btn btn-ghost" type="submit">Make a new recovery key</button>
+        </form>
+        <hr class="rule">
+        <p>Signing out removes your tree from this browser. You'll need your recovery key to get back in.</p>
+        <form method="post" action="/my-tree/sign-out" data-once<% if (!keyConfirmed) { %> data-confirm="You haven't confirmed saving your recovery key. If you sign out without it, you may lose your tree for good. Sign out anyway?"<% } %>>
+          <input type="hidden" name="form_token" value="<%= formToken %>">
+          <button class="btn btn-ghost" type="submit">Sign out on this device</button>
+        </form>
+      </section>
+
+      <section class="card card-danger" aria-labelledby="danger-h">
+        <h2 class="h3" id="danger-h">Delete my tree</h2>
+        <p>Permanently delete your tree and every gift under it. This can't be undone.</p>
+        <a class="btn btn-danger" href="/my-tree/delete">Delete my tree…</a>
+      </section>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

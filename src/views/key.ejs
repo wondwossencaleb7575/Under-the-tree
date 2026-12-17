@@ -1,0 +1,9 @@
+<%- include('partials/head', { bodyClass: 'page-simple' }) %>
+<div class="narrow">
+  <header class="page-head center">
+    <h1 class="h1">Your new recovery key</h1>
+    <p class="lede-sm">Your old key no longer works, and any other device using your tree has been signed out.</p>
+  </header>
+  <%- include('partials/key-box', { kb: { recoveryKey, ownerToken, heading: 'Save your new recovery key' } }) %>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,20 @@
+<%- include('partials/head', { bodyClass: 'page-simple' }) %>
+<div class="narrow">
+  <header class="page-head center">
+    <h1 class="h1">Delete <%= owner.displayName %>'s tree?</h1>
+    <p class="lede-sm">Your tree and <strong>every gift under it</strong> will be deleted straight away. Nobody will be able to open those gifts. This can't be undone.</p>
+  </header>
+  <form class="form card card-danger" method="post" action="/my-tree/delete" data-once>
+    <input type="hidden" name="form_token" value="<%= formToken %>">
+    <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+    <label class="check">
+      <input type="checkbox" name="confirm" value="delete" required>
+      <span>Yes, permanently delete my tree and all of its gifts.</span>
+    </label>
+    <div class="cta-row">
+      <button class="btn btn-danger" type="submit" data-busy-label="Deleting…">Delete my tree</button>
+      <a class="btn btn-ghost" href="/my-tree">Keep my tree</a>
+    </div>
+  </form>
+</div>
+<%- include('partials/foot') %>

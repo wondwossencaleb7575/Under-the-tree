@@ -1,0 +1,6 @@
+User-agent: *
+# Tree pages stay crawlable so link previews (Twitter/X, WhatsApp) work;
+# they send "X-Robots-Tag: noindex" so they are not listed in search results.
+Disallow: /my-tree
+Disallow: /recover
+Disallow: /api/

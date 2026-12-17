@@ -1,0 +1,11 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-placed' }) %>
+<div class="narrow center placed">
+  <% if (box) { %><div class="gift-pedestal placed-gift" data-decor="<%= tree.gift_decor %>"><%- svg.gift({ shape: box.shape, color: box.color, ribbon: box.ribbon, pattern: box.pattern, className: 'gift-preview' }) %></div><% } %>
+  <h1 class="h1" tabindex="-1" data-autofocus>Your gift is under the tree. They'll open it on Christmas Day.</h1>
+  <p class="lede-sm"><%= tree.display_name %>'s tree now has <strong><%= plural(tree.gift_count, 'sealed gift', 'sealed gifts') %></strong>.</p>
+  <div class="cta-row center">
+    <a class="btn btn-gold btn-lg" href="/tree/<%= tree.slug %>">Back to <%= tree.display_name %>'s tree</a>
+    <a class="btn btn-ghost" href="/create">Make your own tree</a>
+  </div>
+</div>
+<%- include('partials/foot') %>

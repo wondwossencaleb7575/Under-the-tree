@@ -1,0 +1,10 @@
+<%- include('partials/head', { bodyClass: 'page-simple' }) %>
+<div class="narrow center">
+  <h1 class="h1">You already have a tree</h1>
+  <p class="lede-sm">This browser already looks after <strong><%= owner.displayName %>'s</strong> tree. To keep things fair, it's one tree per person.</p>
+  <div class="cta-row center">
+    <a class="btn btn-gold" href="/my-tree">Go to my tree</a>
+    <a class="btn btn-ghost" href="/tree/<%= owner.slug %>">View my public tree</a>
+  </div>
+</div>
+<%- include('partials/foot') %>

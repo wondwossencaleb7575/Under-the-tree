@@ -1,0 +1,44 @@
+<%#
+  Tree customisation fields, shared by Create and My tree.
+  tf = { values, errors, zones, timezoneLocked, currentTimezone }
+%><% const v = tf.values; const e = tf.errors || {}; %>
+<div class="field<%= e.display_name ? ' has-error' : '' %>">
+  <label class="label" for="display_name">Your name <span class="muted">(shown on your tree)</span></label>
+  <input class="input" id="display_name" name="display_name" type="text" maxlength="40" required autocomplete="nickname" value="<%= v.display_name || '' %>" placeholder="e.g. Hana" data-counter="40" data-preview-text="name"<% if (e.display_name) { %> aria-invalid="true" aria-describedby="err-display_name"<% } %>>
+  <p class="counter" data-counter-for="display_name" aria-live="polite"></p>
+  <% if (e.display_name) { %><p class="field-error" id="err-display_name"><%= e.display_name %></p><% } %>
+</div>
+<div class="field<%= e.greeting ? ' has-error' : '' %>">
+  <label class="label" for="greeting">A greeting for your visitors <span class="muted">(optional)</span></label>
+  <textarea class="input" id="greeting" name="greeting" rows="2" maxlength="160" placeholder="Merry Christmas! Leave me a little note. 🎄" data-counter="160" data-preview-text="greeting"<% if (e.greeting) { %> aria-invalid="true" aria-describedby="err-greeting"<% } %>><%= v.greeting || '' %></textarea>
+  <p class="counter" data-counter-for="greeting" aria-live="polite"></p>
+  <% if (e.greeting) { %><p class="field-error" id="err-greeting"><%= e.greeting %></p><% } %>
+</div>
+
+<%- include('choices', { ch: { name: 'theme', legend: 'Tree style', list: o.THEMES, current: v.theme, kind: 'theme', error: e.theme } }) %>
+<%- include('choices', { ch: { name: 'background', legend: 'Background', list: o.BACKGROUNDS, current: v.background, kind: 'bg', error: e.background } }) %>
+
+<details class="more-options"<%= ['lights','ornaments','topper','snow','gift_decor'].some((k) => e[k]) ? ' open' : '' %>>
+  <summary>Decorations: lights, ornaments, topper, snow and gifts</summary>
+  <%- include('choices', { ch: { name: 'lights', legend: 'Lights', list: o.LIGHTS, current: v.lights, kind: 'icon', error: e.lights } }) %>
+  <%- include('choices', { ch: { name: 'ornaments', legend: 'Ornaments', list: o.ORNAMENTS, current: v.ornaments, kind: 'icon', error: e.ornaments } }) %>
+  <%- include('choices', { ch: { name: 'topper', legend: 'Tree topper', list: o.TOPPERS, current: v.topper, kind: 'icon', error: e.topper } }) %>
+  <%- include('choices', { ch: { name: 'snow', legend: 'Snow', list: o.SNOW, current: v.snow, kind: 'icon', error: e.snow } }) %>
+  <%- include('choices', { ch: { name: 'gift_decor', legend: 'Gifts under your tree', list: o.GIFT_DECOR, current: v.gift_decor, kind: 'icon', error: e.gift_decor } }) %>
+</details>
+
+<div class="field<%= e.timezone ? ' has-error' : '' %>">
+  <label class="label" for="timezone">Your timezone</label>
+  <p class="hint" id="tz-hint">Your gifts open at midnight on 25 December in this timezone.</p>
+  <% if (tf.timezoneLocked) { %>
+    <input type="hidden" name="timezone" value="<%= tf.currentTimezone %>">
+    <p class="input input-static" id="timezone"><%= tf.currentTimezone.replaceAll('_', ' ') %></p>
+    <p class="hint">Your timezone is locked because gifts have already been placed under your tree.</p>
+  <% } else { %>
+    <select class="input" id="timezone" name="timezone" required aria-describedby="tz-hint<%= e.timezone ? ' err-timezone' : '' %>" data-detect-timezone="<%= v.timezone ? 'no' : 'yes' %>"<% if (e.timezone) { %> aria-invalid="true"<% } %>>
+      <option value="">Choose your timezone…</option>
+      <% for (const g of tf.zones) { %><optgroup label="<%= g.region %>"><% for (const z of g.zones) { %><option value="<%= z.value %>"<%= v.timezone === z.value ? ' selected' : '' %>><%= z.label %></option><% } %></optgroup><% } %>
+    </select>
+  <% } %>
+  <% if (e.timezone) { %><p class="field-error" id="err-timezone"><%= e.timezone %></p><% } %>
+</div>

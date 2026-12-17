@@ -1,0 +1,26 @@
+<%# kb = { recoveryKey, ownerToken, heading } — only ever rendered in a no-store, no-referrer response. %>
+<section class="key-box card card-warn" aria-labelledby="key-h">
+  <h2 class="h3" id="key-h"><%= kb.heading || 'Save your recovery key' %></h2>
+  <p>This key is the <strong>only way</strong> to manage your tree from another phone or browser, or after clearing your browser data. It is shown <strong>once</strong>. We do not keep a readable copy, so we cannot show it again or recover it for you.</p>
+  <div class="key-display">
+    <code class="key-code" id="recovery-key" data-recovery-key><%= kb.recoveryKey %></code>
+  </div>
+  <div class="key-actions">
+    <button class="btn btn-gold" type="button" data-copy="#recovery-key" data-copy-ok="Recovery key copied. Paste it somewhere safe.">Copy key</button>
+    <button class="btn btn-ghost" type="button" data-download-key="#recovery-key">Download as a text file</button>
+  </div>
+  <p class="status-msg" role="status" aria-live="polite" data-copy-status></p>
+  <ul class="tick-list small">
+    <li>Keep it in a password manager, a private note, or write it down.</li>
+    <li>Never share it. Anyone with this key can manage or delete your tree.</li>
+    <li>Your public tree link is safe to share. It does <strong>not</strong> give anyone control of your tree.</li>
+  </ul>
+  <form class="key-confirm" method="post" action="/my-tree/key-saved">
+    <input type="hidden" name="form_token" value="<%= kb.ownerToken %>">
+    <label class="check">
+      <input type="checkbox" name="saved" value="yes" required>
+      <span>I have saved my recovery key somewhere safe.</span>
+    </label>
+    <button class="btn btn-primary" type="submit">Continue to my tree</button>
+  </form>
+</section>

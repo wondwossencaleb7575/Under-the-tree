@@ -1,0 +1,14 @@
+<%- include('partials/head', { bodyClass: 'page-welcome' }) %>
+<div class="narrow">
+  <header class="page-head center">
+    <p class="eyebrow">Merry Christmas, <%= tree.display_name %></p>
+    <h1 class="h1">Your Christmas tree is ready!</h1>
+    <p class="lede-sm">Share your link so people can leave gifts under it. Everything stays sealed until <strong><%= revealText %></strong>.</p>
+  </header>
+  <div class="scene-frame">
+    <%- include('partials/scene', { sc: { tree, boxes: [], mode: 'card', idPrefix: 'wl' } }) %>
+  </div>
+  <%- include('partials/key-box', { kb: { recoveryKey, ownerToken } }) %>
+  <%- include('partials/share', { sh: { publicUrl, shareText, slug: tree.slug, name: tree.display_name, heading: 'Share your tree' } }) %>
+</div>
+<%- include('partials/foot') %>

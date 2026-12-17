@@ -1,0 +1,50 @@
+<%- include('partials/head', { bodyClass: 'page-doc' }) %>
+<article class="doc">
+  <h1 class="h1">Privacy Policy</h1>
+  <p class="muted">Last updated 17 December 2026</p>
+  <p>Under the Tree is run by <%- include('partials/operator') %>. This page explains, plainly, what we keep and why.</p>
+
+  <h2 class="h2">What we never ask for</h2>
+  <p>No accounts, no email addresses, no phone numbers and no legal names. We don't use analytics, advertising or tracking cookies.</p>
+
+  <h2 class="h2">What we keep</h2>
+  <h3 class="h3">When you make a tree</h3>
+  <ul>
+    <li>The display name and greeting you choose, your design choices and your timezone (used to open your gifts at midnight on 25 December where you are).</li>
+    <li>Your tree's random public link.</li>
+    <li>A one-way, keyed fingerprint of your recovery key. We never store the key itself, so we can't show it again or recover it for you.</li>
+    <li>A sign-in record for each browser that manages your tree: a one-way fingerprint of the cookie, and when it was created, last used and expires.</li>
+  </ul>
+  <h3 class="h3">When you leave a gift</h3>
+  <ul>
+    <li>Your message and, if you sign it, the name you type. Both are <strong>encrypted</strong> (AES-256-GCM) before they are stored.</li>
+    <li>Whether the gift is anonymous, its category and how it is wrapped (shape, colour, ribbon, pattern).</li>
+    <li>When it was placed, and a one-way, keyed fingerprint of your network address. We use the fingerprint only to deal with abuse such as spam floods. We don't store your IP address itself.</li>
+  </ul>
+  <h3 class="h3">Technical records</h3>
+  <ul>
+    <li>Short-lived counters (up to one day) to stop spam and abuse. They use one-way keyed fingerprints, not IP addresses.</li>
+    <li>Server logs that record which page was requested, the result and the time. They never contain messages, names, recovery keys or IP addresses.</li>
+    <li>Our hosting providers may keep their own short-term network logs, including IP addresses, to run and protect their platforms.</li>
+  </ul>
+
+  <h2 class="h2">Cookies</h2>
+  <p>We set one cookie, and only for tree owners. It keeps you signed in to your tree on that browser. It's strictly necessary, it's not readable by page scripts, and it isn't used for tracking.</p>
+
+  <h2 class="h2">Who can see what</h2>
+  <ul>
+    <li><strong>Anyone with your tree's link</strong> sees your display name, greeting, tree design, how many gifts there are and how each box is wrapped. They never see messages, sender names or categories.</li>
+    <li><strong>The tree's owner</strong> can open the gifts from midnight on 25 December in the timezone they chose, not before. They see each message, its category and the sender's name if it was signed. Anonymous gifts have no name stored at all.</li>
+    <li><strong>Us.</strong> The service holds the encryption keys so it can show gifts to their owner. We don't read messages. We would only access them if we had to, to investigate a serious abuse report or to comply with the law.</li>
+  </ul>
+
+  <h2 class="h2">How long we keep it</h2>
+  <p>Everything (trees, gifts and sign-in records) is deleted on <strong>31 March 2027</strong>. You can delete your tree and all of its gifts at any time from <a class="link" href="/my-tree">My tree</a>. That deletion takes effect immediately. Our database provider's backups may hold a copy for a short time afterwards before it is overwritten.</p>
+
+  <h2 class="h2">Age</h2>
+  <p>Under the Tree is for people aged 13 and over.</p>
+
+  <h2 class="h2">Your choices</h2>
+  <p>You can change or delete your tree at any time. If you have a question or want to ask about data that relates to you, contact <%- include('partials/operator') %>.</p>
+</article>
+<%- include('partials/foot') %>
