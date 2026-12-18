@@ -1,33 +1,65 @@
 <%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
 <div class="narrow admin">
-  <%- include('partials/admin-nav', { an: { admin, formToken } }) %>
-  <h1 class="h1">Reported gift</h1>
-  <p class="alert alert-info">Opening this report was recorded in the audit log.</p>
+  <%- include('partials/admin-nav', { an: { admin, formToken, section } }) %>
+  <p class="small"><a class="link" href="/admin/reports">← Reports</a></p>
+  <% const active = report.status === 'open' || report.status === 'reviewing'; %>
+  <h1 class="h1"><%= active ? 'Reported gift' : 'Gift report history' %></h1>
+  <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
+  <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
   <dl class="card admin-facts">
-    <dt>Tree</dt><dd><a class="link mono" href="/admin/trees/<%= gift.treeSlug %>"><%= gift.treeSlug %></a></dd>
-    <dt>Reason</dt><dd><%= gift.reason %><% if (gift.note) { %>: <%= gift.note %><% } %></dd>
-    <dt>Reported</dt><dd><%= gift.reportedAt.toISOString().slice(0, 16).replace('T', ' ') %> UTC</dd>
-    <dt>Category</dt><dd><%= gift.category %></dd>
-    <dt>From</dt><dd><%= gift.anonymous ? 'Anonymous (we store nothing that identifies the sender)' : gift.sender %></dd>
-    <dt>Status</dt><dd><%= gift.status %></dd>
+    <dt>Tree</dt><dd><a class="link" href="/admin/trees/<%= report.tree_slug %>"><%= report.tree_name %></a> <span class="mono small muted"><%= report.tree_slug %></span></dd>
+    <dt>Reported by</dt><dd>The tree's owner, after opening the gift</dd>
+    <dt>Category</dt><dd><%= mod.reasonLabel(report.reason) %></dd>
+    <% if (report.note) { %><dt>Owner's note</dt><dd><%= report.note %></dd><% } %>
+    <dt>Status</dt><dd><span class="badge<%= active ? ' badge-warn' : '' %>"><%= mod.statusLabel(report.status) %></span><% if (report.status === 'reviewing' && report.review_started_by) { %> since <%= utc(report.review_started_at) %> by <%= report.review_started_by %><% } %></dd>
+    <dt>Reported</dt><dd><%= utc(report.created_at) %></dd>
+    <% if (report.resolved_at) { %><dt>Closed</dt><dd><%= utc(report.resolved_at) %><% if (report.resolved_by) { %> by <%= report.resolved_by %><% } %><% if (report.resolution_reason) { %>: <%= mod.reasonLabel(report.resolution_reason) %><% } %></dd><% } %>
+    <% if (report.resolution_note) { %><dt>Moderator note</dt><dd><%= report.resolution_note %></dd><% } %>
+    <dt>The gift</dt><dd><%= report.gift_status === 'removed_by_admin' ? 'Removed by moderators: its owner can no longer see it' : 'Visible to its owner' %></dd>
   </dl>
-  <section class="card">
-    <h2 class="h3">Message</h2>
-    <p class="admin-message"><%= gift.message %></p>
+
+  <% if (active && gift) { %>
+  <section class="card" aria-labelledby="msg-h">
+    <h2 class="h3" id="msg-h">Message</h2>
+    <p class="alert alert-info">This view was recorded in the activity log. The message is shown only while the report is active.</p>
+    <dl class="admin-facts">
+      <dt>From</dt><dd><% if (gift.anonymous) { %>Anonymous: no name was given. This console never shows anything about the sender. (A keyed network code is kept for abuse handling only, and erased 30 days after the gift was placed.)<% } else { %><%= gift.sender %> <span class="muted small">(the name the sender typed: not verified)</span><% } %></dd>
+      <dt>Category</dt><dd><%= labelOf(o.CATEGORIES, gift.category) %></dd>
+    </dl>
+    <p class="admin-message" dir="auto"><%= gift.message %></p>
   </section>
-  <div class="cta-row">
-    <% if (gift.status !== 'removed_by_admin') { %>
-    <form method="post" action="/admin/gift-reports/<%= reportId %>/remove" data-once data-confirm="Remove this gift? Its owner will not see it.">
-      <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-danger" type="submit">Remove gift</button>
-    </form>
-    <% } else { %>
-    <form method="post" action="/admin/gift-reports/<%= reportId %>/restore" data-once>
-      <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-gold" type="submit">Restore gift</button>
-    </form>
+  <% } else if (!active) { %>
+  <p class="card small muted">This report is closed, so the message is no longer shown here. If the owner reports the gift again, a new report opens.</p>
+  <% } %>
+
+  <section class="card" aria-labelledby="actions-h">
+    <h2 class="h3" id="actions-h">Actions</h2>
+    <div class="admin-actions">
+      <% if (report.status === 'open') { %>
+        <%- include('partials/admin-action', { act: { id: 'review', url: `/admin/gift-reports/${report.report_id}/review`, summary: 'Mark "Under review"', label: 'Start review', reasons: null, formToken, noteMax, help: 'Tells other moderators you are looking at this report.' } }) %>
+      <% } %>
+      <% if (active && report.gift_status !== 'removed_by_admin') { %>
+        <%- include('partials/admin-action', { act: { id: 'remove', url: `/admin/gift-reports/${report.report_id}/remove`, summary: 'Remove this gift', label: 'Remove gift', reasons: reasons.report, danger: true, confirm: 'Remove this gift? Its owner will no longer see it. You can restore it later from this page.', formToken, noteMax, help: 'The owner will no longer see it. Nothing is deleted: you can restore it from this page.' } }) %>
+      <% } %>
+      <% if (active) { %>
+        <%- include('partials/admin-action', { act: { id: 'dismiss', url: `/admin/gift-reports/${report.report_id}/dismiss`, summary: 'Dismiss the report', label: 'Dismiss report', reasons: reasons.clear, formToken, noteMax, help: 'Closes the report and leaves the gift as it is.' } }) %>
+      <% } %>
+      <% if (report.gift_status === 'removed_by_admin') { %>
+        <%- include('partials/admin-action', { act: { id: 'restore', url: `/admin/gift-reports/${report.report_id}/restore`, summary: 'Restore this gift', label: 'Restore gift', reasons: reasons.clear, formToken, noteMax, help: 'Its owner will see it again.' } }) %>
+      <% } %>
+      <% if (!active && report.gift_status !== 'removed_by_admin') { %><p class="muted small">No action applies to a closed report about a visible gift.</p><% } %>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="history-h">
+    <h2 class="h3" id="history-h">History</h2>
+    <% if (!report.history.length) { %><p class="muted">No moderator has acted on this report yet.</p><% } else { %>
+    <ul class="activity">
+      <% report.history.forEach((h) => { %>
+      <li><span><strong><%= h.by %></strong>: <%= mod.actionLabel(h.action) %><% if (h.detail.reason) { %> · <%= mod.reasonLabel(h.detail.reason) %><% } %><% if (h.detail.note) { %><br><span class="small">Note: <%= h.detail.note %></span><% } %></span> <span class="muted small"><%= utc(h.at) %></span></li>
+      <% }) %>
+    </ul>
     <% } %>
-    <form method="post" action="/admin/gift-reports/<%= reportId %>/dismiss" data-once>
-      <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-ghost" type="submit">Dismiss report</button>
-    </form>
-  </div>
+  </section>
 </div>
 <%- include('partials/foot') %>

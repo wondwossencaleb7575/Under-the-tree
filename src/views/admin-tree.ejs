@@ -1,55 +1,102 @@
 <%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
 <div class="narrow admin">
-  <%- include('partials/admin-nav', { an: { admin, formToken } }) %>
+  <%- include('partials/admin-nav', { an: { admin, formToken, section } }) %>
+  <p class="small"><a class="link" href="/admin/trees">← Trees</a></p>
   <h1 class="h1"><%= tree.display_name %>'s tree</h1>
   <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
   <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+  <% const giftsState = tree.revealed ? 'Closed: opened at midnight in the owner\u2019s timezone' : tree.status === 'suspended' ? 'Closed while the tree is hidden' : tree.gifts_paused_by_admin ? 'Paused by moderators' + (tree.gifts_paused ? ' (and by the owner)' : '') : tree.gifts_paused ? 'Paused by the owner' : 'Accepting'; %>
   <dl class="card admin-facts">
     <dt>Code</dt><dd class="mono"><%= tree.slug %></dd>
-    <dt>Status</dt><dd><%= tree.status %><%= tree.gifts_paused ? ' (new gifts paused by owner)' : '' %></dd>
+    <dt>Public link</dt><dd class="mono small"><%= publicUrl %></dd>
+    <dt>Status</dt><dd><span class="badge<%= tree.status === 'suspended' ? ' badge-warn' : '' %>"><%= tree.status === 'suspended' ? 'Hidden from the public' : 'Visible' %></span></dd>
+    <dt>New gifts</dt><dd><%= giftsState %></dd>
     <dt>Greeting</dt><dd><%= tree.greeting || '(none)' %></dd>
-    <dt>Sealed gifts</dt><dd><%= tree.gift_count %></dd>
-    <dt>Created</dt><dd><%= tree.created_at.toISOString().slice(0, 16).replace('T', ' ') %> UTC</dd>
-    <dt>Opens</dt><dd><%= tree.reveal_at.toISOString().slice(0, 16).replace('T', ' ') %> UTC</dd>
+    <dt>Gifts</dt><dd><%= tree.gift_count.toLocaleString('en') %> under the tree<% if (tree.removed_count) { %>, <%= tree.removed_count %> removed by moderators<% } %></dd>
+    <dt>Created</dt><dd><%= utc(tree.created_at) %></dd>
+    <dt>Opens</dt><dd><%= utc(tree.reveal_at) %> (midnight in <%= tree.owner_timezone %>)</dd>
   </dl>
-  <section class="card">
-    <h2 class="h3">Open reports (<%= tree.open_reports.length %>)</h2>
-    <% if (!tree.open_reports.length) { %><p class="muted">None.</p><% } %>
+
+  <section class="card" aria-labelledby="reports-h">
+    <h2 class="h3" id="reports-h">Reports about this tree (<%= activeReports.length %> active)</h2>
+    <% if (!tree.reports.length) { %><p class="muted">None.</p><% } else { %>
     <ul class="activity">
-      <% tree.open_reports.forEach((rp) => { %><li><span><strong><%= rp.reason %></strong><% if (rp.note) { %>: <%= rp.note %><% } %></span> <span class="muted small"><%= String(rp.at).slice(0, 16).replace('T', ' ') %> UTC</span></li><% }) %>
+      <% tree.reports.forEach((rp) => { %>
+      <li>
+        <span><span class="badge<%= rp.status === 'open' || rp.status === 'reviewing' ? ' badge-warn' : '' %>"><%= mod.statusLabel(rp.status) %></span> <strong><%= mod.reasonLabel(rp.reason) %></strong><% if (rp.note) { %>: <%= rp.note %><% } %><% if (rp.resolution_reason) { %> <span class="muted small">(closed: <%= mod.reasonLabel(rp.resolution_reason) %>)</span><% } %></span>
+        <span class="muted small"><%= utc(rp.at) %></span>
+      </li>
+      <% }) %>
     </ul>
+    <% } %>
+    <% if (tree.gift_reports.length) { %>
+    <h3 class="h3">Gift reports from its owner</h3>
+    <ul class="activity">
+      <% tree.gift_reports.forEach((gr) => { %>
+      <li><span><span class="badge<%= gr.status === 'open' || gr.status === 'reviewing' ? ' badge-warn' : '' %>"><%= mod.statusLabel(gr.status) %></span> <a class="link" href="/admin/gift-reports/<%= gr.id %>"><%= mod.reasonLabel(gr.reason) %></a></span> <span class="muted small"><%= utc(gr.at) %></span></li>
+      <% }) %>
+    </ul>
+    <% } %>
   </section>
-  <section class="card">
-    <h2 class="h3">Actions</h2>
-    <p class="small muted">Every action is recorded in the audit log with your username.</p>
-    <div class="cta-row">
-      <% if (tree.status === 'active') { %>
-      <form method="post" action="/admin/trees/<%= tree.slug %>/suspend" data-once data-confirm="Suspend this tree? Visitors will see 'tree not found'.">
-        <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-danger" type="submit">Suspend tree</button>
-      </form>
-      <% } else { %>
-      <form method="post" action="/admin/trees/<%= tree.slug %>/unsuspend" data-once>
-        <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-gold" type="submit">Restore tree</button>
-      </form>
+
+  <section class="card" aria-labelledby="actions-h">
+    <h2 class="h3" id="actions-h">Actions</h2>
+    <p class="small muted">Each action asks for a reason, and is written to the activity log with your username. Notes are seen by moderators only.</p>
+    <div class="admin-actions">
+      <% if (pendingReports) { %>
+        <%- include('partials/admin-action', { act: { id: 'review', url: `/admin/trees/${tree.slug}/review`, summary: 'Mark the reports "Under review"', label: 'Start review', reasons: null, formToken, noteMax, help: 'Tells other moderators you are looking at this tree.' } }) %>
       <% } %>
-      <% if (tree.open_reports.length) { %>
-      <form method="post" action="/admin/trees/<%= tree.slug %>/dismiss" data-once>
-        <input type="hidden" name="form_token" value="<%= formToken %>"><button class="btn btn-ghost" type="submit">Dismiss reports</button>
-      </form>
+      <% if (activeReports.length) { %>
+        <%- include('partials/admin-action', { act: { id: 'dismiss', url: `/admin/trees/${tree.slug}/dismiss`, summary: 'Dismiss the reports', label: 'Dismiss reports', reasons: reasons.clear, formToken, noteMax, help: 'Closes the active reports without changing the tree.' } }) %>
+      <% } %>
+      <% if (tree.status === 'active') { %>
+        <%- include('partials/admin-action', { act: { id: 'suspend', url: `/admin/trees/${tree.slug}/suspend`, summary: 'Hide this tree from the public', label: 'Hide tree', reasons: reasons.report, danger: true, confirm: 'Hide this tree? Visitors will see "tree not found" and gifts will stop.', formToken, noteMax, help: 'Visitors see "tree not found" and no new gifts can be left. Nothing is deleted. The owner can still sign in, sees that the tree was hidden, and can delete it.' } }) %>
+      <% } else { %>
+        <%- include('partials/admin-action', { act: { id: 'unsuspend', url: `/admin/trees/${tree.slug}/unsuspend`, summary: 'Make this tree visible again', label: 'Make visible', reasons: reasons.clear, formToken, noteMax } }) %>
+      <% } %>
+      <% if (!tree.revealed) { %>
+        <% if (!tree.gifts_paused_by_admin) { %>
+          <%- include('partials/admin-action', { act: { id: 'pause', url: `/admin/trees/${tree.slug}/pause_gifts`, summary: 'Pause new gifts (moderators)', label: 'Pause new gifts', reasons: reasons.report, danger: true, confirm: 'Pause new gifts to this tree? Its owner cannot undo this.', formToken, noteMax, help: 'The tree stays visible and its gifts stay sealed. Visitors are told only that gifts are paused. The owner sees that moderators paused them and cannot undo it.' } }) %>
+        <% } else { %>
+          <%- include('partials/admin-action', { act: { id: 'resume', url: `/admin/trees/${tree.slug}/resume_gifts`, summary: 'Allow new gifts again', label: 'Resume new gifts', reasons: reasons.clear, formToken, noteMax } }) %>
+        <% } %>
       <% } %>
     </div>
   </section>
-  <section class="card card-danger">
-    <h2 class="h3">Delete tree</h2>
-    <p>Deletes the tree and every gift under it, for good.</p>
-    <form class="form" method="post" action="/admin/trees/<%= tree.slug %>/delete" novalidate data-once>
+
+  <section class="card card-danger" aria-labelledby="delete-h">
+    <h2 class="h3" id="delete-h">Delete tree</h2>
+    <p>Deletes the tree and every gift under it from the live database, at once. This can't be undone here. Copies remain in database backups until they expire (at most 14 days), as the Privacy Policy says.</p>
+    <form class="form" method="post" action="/admin/trees/<%= tree.slug %>/delete" novalidate data-once data-confirm="Delete this tree and all its gifts? This cannot be undone.">
       <input type="hidden" name="form_token" value="<%= formToken %>">
+      <div class="field">
+        <label class="label" for="delete-reason">Reason</label>
+        <select class="input" id="delete-reason" name="reason">
+          <option value="">Choose a reason…</option>
+          <% reasons.report.forEach((rs) => { %><option value="<%= rs.value %>"><%= rs.label %></option><% }) %>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="delete-note">Internal note <span class="muted">(optional)</span></label>
+        <textarea class="input" id="delete-note" name="note" rows="2" maxlength="<%= noteMax %>"></textarea>
+      </div>
       <div class="field">
         <label class="label" for="confirm">Type the code <span class="mono"><%= tree.slug %></span> to confirm</label>
         <input class="input mono" id="confirm" name="confirm" type="text" autocomplete="off" spellcheck="false" maxlength="12">
       </div>
       <button class="btn btn-danger" type="submit">Delete tree</button>
     </form>
+  </section>
+
+  <section class="card" aria-labelledby="history-h">
+    <h2 class="h3" id="history-h">Moderation history</h2>
+    <% if (!tree.history.length) { %><p class="muted">No moderator has acted on this tree.</p><% } else { %>
+    <ul class="activity">
+      <% tree.history.forEach((h) => { %>
+      <li><span><strong><%= h.by %></strong>: <%= mod.actionLabel(h.action) %><% if (h.detail.reason) { %> · <%= mod.reasonLabel(h.detail.reason) %><% } %><% if (h.detail.note) { %><br><span class="small">Note: <%= h.detail.note %></span><% } %></span> <span class="muted small"><%= utc(h.at) %></span></li>
+      <% }) %>
+    </ul>
+    <% } %>
   </section>
 </div>
 <%- include('partials/foot') %>

@@ -1,7 +1,8 @@
 // Reporting a tree. Anyone can report; the page never reveals whether a report
 // already existed, and the reporter is stored only as a keyed hash of their
 // network (cleared after 30 days by the purge). Gift reports are an owner
-// action after the reveal (Phase 4 UI; utt.owner_report_gift is ready).
+// action after the reveal (src/routes/reveal.js): before then nobody can read a
+// gift, and afterwards only its owner can.
 import { Router } from 'express';
 import { enforceLimits, flagSuspect } from '../security/abuse.js';
 import { hmac } from '../security/crypto.js';
@@ -12,17 +13,11 @@ import { log } from '../security/logger.js';
 import { checkFormToken, issueFormToken } from '../security/session.js';
 import { cleanText } from '../validation/fields.js';
 import { loadPublicTree, publicTreeView } from './shared.js';
+import { REPORT_REASONS, REPORT_REASON_VALUES } from '../domain/moderation.js';
 
-export const REPORT_REASONS = Object.freeze([
-  { value: 'harassment', label: 'Bullying or harassment' },
-  { value: 'hate', label: 'Hate or discrimination' },
-  { value: 'sexual', label: 'Sexual content' },
-  { value: 'threat', label: 'Threats or violence' },
-  { value: 'spam', label: 'Spam or a scam' },
-  { value: 'self_harm', label: 'Someone may be at risk of harming themselves' },
-  { value: 'other', label: 'Something else' },
-]);
-const REASON_VALUES = new Set(REPORT_REASONS.map((r) => r.value));
+// The list lives in src/domain/moderation.js (shared with the dashboard).
+export { REPORT_REASONS };
+const REASON_VALUES = REPORT_REASON_VALUES;
 export const NOTE_MAX = 500;
 
 /** 32-byte keyed reference to the reporter's network, so one network files one open report per tree. */

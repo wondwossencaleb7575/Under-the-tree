@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import ejs from 'ejs';
 import * as options from './domain/options.js';
+import { actionLabel, reasonLabel, statusLabel } from './domain/moderation.js';
 import { formatDateTime, plural } from './render/format.js';
 import { giftDefs, giftSvg } from './render/gift.js';
 import { HERO_TREE, SAMPLE_BOXES } from './render/samples.js';
@@ -16,6 +17,7 @@ import { treeSvg } from './render/tree.js';
 import { AppError, isDatabaseUnavailable, notFound, serviceUnavailable } from './security/errors.js';
 import { securityHeaders } from './security/headers.js';
 import { clientIp, ipTag } from './security/client-ip.js';
+import { isMaintenanceRefusal, maintenanceError, maintenanceGate } from './security/maintenance.js';
 import { log, routePattern } from './security/logger.js';
 import { originCheck } from './security/session.js';
 import { createRoutes } from './routes/index.js';
@@ -60,6 +62,12 @@ export function createApp({ config, store }) {
     labelOf: options.labelOf,
     plural,
     formatDateTime,
+    /** A timestamp as "2026-12-24 21:00 UTC" (admin pages). @param {unknown} d */
+    utc: (d) => {
+      const t = d instanceof Date ? d : new Date(String(d));
+      return Number.isNaN(t.getTime()) ? '' : `${t.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+    },
+    mod: { reasonLabel, statusLabel, actionLabel },
     samples: { boxes: SAMPLE_BOXES, heroTree: HERO_TREE },
     site: {
       name: 'Under the Tree',
@@ -102,16 +110,20 @@ export function createApp({ config, store }) {
   app.use(express.urlencoded({ extended: false, limit: '16kb', parameterLimit: 40 }));
   app.use(express.json({ limit: '16kb', strict: true }));
   app.use(originCheck(config));
+  const gate = maintenanceGate({ config, store });
+  app.use(gate);
 
-  app.use(createRoutes({ config, store }));
+  app.use(createRoutes({ config, store, onMaintenanceChange: gate.forget }));
 
   app.use((_req, _res, next) => next(notFound()));
 
   // eslint-disable-next-line no-unused-vars
-  app.use((/** @type {any} */ err, /** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res, /** @type {any} */ _next) => {
+  app.use(async (/** @type {any} */ err, /** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res, /** @type {any} */ _next) => {
     /** @type {AppError} */
     let e;
     if (err instanceof AppError) e = err;
+    // maintenance switched on while this request was on its way (P5-05)
+    else if (isMaintenanceRefusal(err)) e = maintenanceError();
     else if (err?.type === 'entity.too.large') e = new AppError(413, 'too_large', 'That was too much to fit in one gift. Please shorten it and try again.');
     else if (err?.type === 'entity.parse.failed' || err?.type === 'parameters.too.many') e = new AppError(400, 'bad_request', "We couldn't read that request.");
     // other client errors raised by Express or its parsers (e.g. a malformed
@@ -124,13 +136,20 @@ export function createApp({ config, store }) {
     } else {
       e = new AppError(500, 'server_error', 'Something went wrong on our side. Please try again in a moment.');
       log('error', { event: 'unhandled_error', reqId: /** @type {any} */ (req).id, route: routePattern(req), errName: err?.name, errCode: err?.code });
+      // the dashboard's "recent errors" list: status, code, route pattern and
+      // request id only (P5-11). Best effort, and never slower than a second.
+      await Promise.race([
+        store.recordError({ status: 500, code: 'server_error', route: routePattern(req), reqId: /** @type {any} */ (req).id }),
+        new Promise((resolve) => { setTimeout(resolve, 1000).unref(); }),
+      ]).catch(() => {});
     }
     if (e.retryAfter) res.setHeader('Retry-After', String(e.retryAfter));
     res.setHeader('Cache-Control', 'no-store');
     res.status(e.status);
     const wantsJson = req.path.startsWith('/api/') || req.is('application/json') || (req.headers.accept ?? '').startsWith('application/json');
     if (wantsJson) return res.json({ error: e.code, message: e.publicMessage, requestId: /** @type {any} */ (req).id });
-    return res.render('error', { title: e.status === 404 ? 'Not found' : e.status === 503 ? 'Back in a moment' : 'Something went wrong', status: e.status, message: e.publicMessage });
+    const title = e.code === 'maintenance' ? 'Back soon' : e.status === 404 ? 'Not found' : e.status === 503 ? 'Back in a moment' : 'Something went wrong';
+    return res.render('error', { title, status: e.status, code: e.code, message: e.publicMessage });
   });
 
   return app;

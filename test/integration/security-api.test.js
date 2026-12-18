@@ -26,6 +26,7 @@ const INVENTORY = [
   ['GET', '/privacy', 'public', 200],
   ['GET', '/terms', 'public', 200],
   ['GET', '/safety', 'public', 200],
+  ['GET', '/help', 'public', 200],
   ['GET', '/healthz', 'public', 200],
   ['GET', '/create', 'public', 200],
   ['POST', '/create', 'public', 201],
@@ -58,11 +59,15 @@ const INVENTORY = [
   ['POST', '/admin/login', 'public', 401],
   ['POST', '/admin/sign-out', 'admin', 401],
   ['GET', '/admin/find', 'admin', 303],
+  ['GET', '/admin/trees', 'admin', 303],
   ['GET', `/admin/trees/${S}`, 'admin', 303],
   ['POST', `/admin/trees/${S}/:action`, 'admin', 401],
   ['GET', '/admin/gift-reports/:id', 'admin', 303],
   ['POST', '/admin/gift-reports/:id/:action', 'admin', 401],
+  ['GET', '/admin/reports', 'admin', 303],
   ['GET', '/admin/audit', 'admin', 303],
+  ['GET', '/admin/settings', 'admin', 303],
+  ['POST', '/admin/settings/maintenance', 'admin', 401],
   ['GET', '/cron/purge', 'cron', 404],
 ];
 
@@ -103,9 +108,9 @@ test('inventory: every route in the code is in the reviewed list, and nothing el
     const src = readFileSync(new URL(f, dir), 'utf8');
     for (const m of src.matchAll(/r\.(get|post|put|patch|delete|all)\(\s*['`]([^'`]+)['`]/g)) found.add(`${m[1].toUpperCase()} ${m[2]}`);
   }
-  // pages.js registers privacy/terms/safety in a loop
+  // pages.js registers privacy/terms/safety/help in a loop
   found.delete('GET /${page}');
-  for (const p of ['/privacy', '/terms', '/safety']) found.add(`GET ${p}`);
+  for (const p of ['/privacy', '/terms', '/safety', '/help']) found.add(`GET ${p}`);
   const listed = new Set(INVENTORY.map(([m, p]) => `${m} ${p.replaceAll(S, ':slug')}`));
   assert.deepEqual([...found].sort(), [...listed].sort());
   assert.ok(![...found].some((r) => /^(PUT|PATCH|DELETE|ALL) /.test(r)), 'only GET and POST routes');
@@ -119,7 +124,7 @@ test('inventory: what an anonymous visitor gets from every route (no 5xx, no dat
     const v = client(t.base);
     const r = method === 'GET' ? await v.get(p === '/send/' + owner.slug + '/placed' ? `${p}?box=square.red.classic_bow.none` : p) : await v.post(p, { form });
     assert.equal(r.status, expected, `${method} ${path} (${access}) -> ${r.status}`);
-    if (access === 'admin') assert.doesNotMatch(r.text, /Moderation queue|Audit log<\/h1>/, path);
+    if (access === 'admin') assert.doesNotMatch(r.text, /Signed in as|Overview<\/h1>|Activity log<\/h1>/, path);
     if (access === 'owner' && method === 'GET') assert.doesNotMatch(r.text, /Customise your tree/, path);
   }
 });

@@ -24,6 +24,8 @@ export const EVENT_LABELS = Object.freeze({
   signed_out_everywhere: 'Signed out on every device',
   gifts_paused: 'New gifts paused',
   gifts_resumed: 'New gifts resumed',
+  gifts_paused_by_moderators: 'New gifts paused by our moderators',
+  gifts_resumed_by_moderators: 'New gifts resumed by our moderators',
   suspended: 'Tree suspended by our moderators',
   unsuspended: 'Tree restored by our moderators',
   gift_removed: 'A gift was removed by our moderators',

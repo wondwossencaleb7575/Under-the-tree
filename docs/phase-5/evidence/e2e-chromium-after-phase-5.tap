@@ -1,0 +1,146 @@
+
+> under-the-tree@0.2.0 test:e2e
+> node --test --test-concurrency=1 "test/e2e/**/*.test.js"
+
+TAP version 13
+# Subtest: at zero the countdown asks the server, and keeps the gifts sealed until the SERVER reaches the reveal
+ok 1 - at zero the countdown asks the server, and keeps the gifts sealed until the SERVER reaches the reveal
+  ---
+  duration_ms: 7099.790379
+  type: 'test'
+  ...
+# Subtest: a phone clock set to next year reveals nothing: the countdown follows the server clock
+ok 2 - a phone clock set to next year reveals nothing: the countdown follows the server clock
+  ---
+  duration_ms: 1819.698135
+  type: 'test'
+  ...
+# Subtest: the sealed page moves on to the gifts by itself once the server reaches the reveal
+ok 3 - the sealed page moves on to the gifts by itself once the server reaches the reveal
+  ---
+  duration_ms: 1489.020777
+  type: 'test'
+  ...
+# Subtest: Christmas morning on a phone: open a gift, read it, find it in the memory book; nothing overflows
+ok 4 - Christmas morning on a phone: open a gift, read it, find it in the memory book; nothing overflows
+  ---
+  duration_ms: 722.17362
+  type: 'test'
+  ...
+# Subtest: full journey in a phone-sized browser: create, preview matches saved tree, share, gift, count
+ok 5 - full journey in a phone-sized browser: create, preview matches saved tree, share, gift, count
+  ---
+  duration_ms: 4246.884483
+  type: 'test'
+  ...
+# Subtest: network inspection: nothing a visitor downloads contains gift content
+ok 6 - network inspection: nothing a visitor downloads contains gift content
+  ---
+  duration_ms: 2208.374824
+  type: 'test'
+  ...
+# Subtest: no horizontal scrolling at common widths, on every page
+ok 7 - no horizontal scrolling at common widths, on every page
+  ---
+  duration_ms: 3271.041522
+  type: 'test'
+  ...
+# Subtest: touch targets: buttons, links in nav and choices are at least 44px tall on a phone
+ok 8 - touch targets: buttons, links in nav and choices are at least 44px tall on a phone
+  ---
+  duration_ms: 222.530748
+  type: 'test'
+  ...
+# Subtest: keyboard: skip link, visible focus, radio groups work with arrow keys
+ok 9 - keyboard: skip link, visible focus, radio groups work with arrow keys
+  ---
+  duration_ms: 215.735416
+  type: 'test'
+  ...
+# Subtest: form labels: every visible field has an accessible name
+ok 10 - form labels: every visible field has an accessible name
+  ---
+  duration_ms: 227.704969
+  type: 'test'
+  ...
+# Subtest: front-end validation stops an empty gift before it is sent, and explains why
+ok 11 - front-end validation stops an empty gift before it is sent, and explains why
+  ---
+  duration_ms: 189.517562
+  type: 'test'
+  ...
+# Subtest: choosing "anonymous" means the typed name is not even sent
+ok 12 - choosing "anonymous" means the typed name is not even sent
+  ---
+  duration_ms: 1433.559387
+  type: 'test'
+  ...
+# Subtest: double-clicking "Place Gift" places one gift
+ok 13 - double-clicking "Place Gift" places one gift
+  ---
+  duration_ms: 1395.900319
+  type: 'test'
+  ...
+# Subtest: works without JavaScript: create a tree and leave a gift
+ok 14 - works without JavaScript: create a tree and leave a gift
+  ---
+  duration_ms: 2788.239252
+  type: 'test'
+  ...
+# Subtest: reduced motion: animations and falling snow are switched off
+ok 15 - reduced motion: animations and falling snow are switched off
+  ---
+  duration_ms: 594.779501
+  type: 'test'
+  ...
+# Subtest: many gifts: the page draws at most 48 boxes, stays small and shows "+N more"
+ok 16 - many gifts: the page draws at most 48 boxes, stays small and shows "+N more"
+  ---
+  duration_ms: 298.687366
+  type: 'test'
+  ...
+# Subtest: proof-of-work: on a flagged network the browser solves the puzzle in a worker and the gift goes through
+ok 17 - proof-of-work: on a flagged network the browser solves the puzzle in a worker and the gift goes through
+  ---
+  duration_ms: 1425.137236
+  type: 'test'
+  ...
+# Subtest: proof-of-work without JavaScript: a flagged network gets a clear message, keeps its words, and cannot send (known limitation)
+ok 18 - proof-of-work without JavaScript: a flagged network gets a clear message, keeps its words, and cannot send (known limitation)
+  ---
+  duration_ms: 1429.513822
+  type: 'test'
+  ...
+# Subtest: owner controls and report page work in the browser without console errors
+ok 19 - owner controls and report page work in the browser without console errors
+  ---
+  duration_ms: 2979.22168
+  type: 'test'
+  ...
+# Subtest: moderator sign-in and console render without console errors, on a phone too
+ok 20 - moderator sign-in and console render without console errors, on a phone too
+  ---
+  duration_ms: 961.399355
+  type: 'test'
+  ...
+# Subtest: admin dashboard (Phase 5): every page on a phone and a desktop, keyboard-only actions, no console errors
+ok 21 - admin dashboard (Phase 5): every page on a phone and a desktop, keyboard-only actions, no console errors
+  ---
+  duration_ms: 2921.532578
+  type: 'test'
+  ...
+# Subtest: maintenance page: readable on a phone, says gifts are safe, links to help
+ok 22 - maintenance page: readable on a phone, says gifts are safe, links to help
+  ---
+  duration_ms: 5009.262929
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43590.344126

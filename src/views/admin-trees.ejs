@@ -1,0 +1,47 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
+<div class="narrow admin">
+  <%- include('partials/admin-nav', { an: { admin, formToken, section } }) %>
+  <h1 class="h1">Trees</h1>
+  <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
+  <form class="form card admin-filters" method="get" action="/admin/trees" role="search">
+    <div class="field">
+      <label class="label" for="q">Search</label>
+      <input class="input" id="q" name="q" type="search" value="<%= q %>" maxlength="300" placeholder="Name, code or tree link" autocomplete="off"<% if (error) { %> aria-invalid="true" aria-describedby="err-q"<% } %>>
+      <% if (error) { %><p class="field-error" id="err-q"><%= error %></p><% } %>
+    </div>
+    <div class="field">
+      <label class="label" for="filter">Show</label>
+      <select class="input" id="filter" name="filter">
+        <% const filterLabels = { all: 'All trees', active: 'Visible', hidden: 'Hidden by moderators', paused: 'New gifts paused', reported: 'With active reports' }; %>
+        <% filters.forEach((f) => { %><option value="<%= f %>"<%= f === filter ? ' selected' : '' %>><%= filterLabels[f] %></option><% }) %>
+      </select>
+    </div>
+    <button class="btn btn-gold" type="submit">Search</button>
+  </form>
+
+  <% if (!trees.length) { %>
+  <p class="card muted"><%= q || filter !== 'all' ? 'No trees match. Try a shorter part of the name, or another filter.' : 'No trees yet.' %></p>
+  <% } else { %>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Trees, scrolls sideways on small screens">
+  <table class="admin-table">
+    <caption class="sr-only">Trees, newest first. Page <%= page %>.</caption>
+    <thead><tr><th scope="col">Tree</th><th scope="col">Status</th><th scope="col">New gifts</th><th scope="col">Gifts</th><th scope="col">Reports</th><th scope="col">Created</th></tr></thead>
+    <tbody>
+    <% trees.forEach((t) => { %>
+      <tr>
+        <td><a class="link" href="/admin/trees/<%= t.slug %>"><%= t.display_name %></a><br><span class="mono small muted"><%= t.slug %></span></td>
+        <td><span class="badge<%= t.status === 'suspended' ? ' badge-warn' : '' %>"><%= t.status === 'suspended' ? 'Hidden' : 'Visible' %></span></td>
+        <td><%= t.revealed ? 'Closed (opened)' : t.gifts_paused_by_admin ? 'Paused by moderators' : t.gifts_paused ? 'Paused by owner' : t.status === 'suspended' ? 'Closed (hidden)' : 'Accepting' %></td>
+        <td><%= t.gift_count.toLocaleString('en') %></td>
+        <td><%= t.active_reports ? `${t.active_reports} active` : '–' %></td>
+        <td><%= utc(t.created_at) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <% } %>
+  <%- include('partials/admin-pager', { pg: { page, hasNext, path: '/admin/trees', query } }) %>
+  <p class="small muted">Lists show each tree's public name and code, its state and counts. Gift messages, owner keys and sign-in records are never shown here.</p>
+</div>
+<%- include('partials/foot') %>

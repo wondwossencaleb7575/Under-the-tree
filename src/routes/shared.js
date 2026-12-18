@@ -22,16 +22,19 @@ export async function loadPublicTree(store, req, slug) {
 
 /**
  * Shapes the timing facts every tree page needs, from the database clock.
- * @param {{ reveal_at: Date, server_now: Date, status: string, gifts_paused?: boolean, revealed?: boolean }} tree
+ * @param {{ reveal_at: Date, server_now: Date, status: string, gifts_paused?: boolean, gifts_paused_by_admin?: boolean, revealed?: boolean }} tree
  */
 export function treeTiming(tree) {
   // `revealed` comes from utt.reveal_reached() in the same query (the one
   // reveal rule); the comparison is only a fallback for rows built by hand.
   const revealed = typeof tree.revealed === 'boolean' ? tree.revealed : tree.server_now.getTime() >= tree.reveal_at.getTime();
-  const paused = tree.gifts_paused === true;
+  // paused by the owner, or by the moderators (P5-04); either one closes the door
+  const pausedByModerators = tree.gifts_paused_by_admin === true;
+  const paused = tree.gifts_paused === true || pausedByModerators;
   return {
     revealed,
     paused,
+    pausedByModerators,
     accepting: tree.status === 'active' && !revealed && !paused,
     revealAtIso: tree.reveal_at.toISOString(),
     serverNowIso: tree.server_now.toISOString(),
@@ -65,14 +68,20 @@ export function publicTreeView(tree) {
     gift_decor: tree.gift_decor,
     gift_count: tree.gift_count,
     reveal_at: tree.reveal_at,
+    // the owner's own switch (My tree shows it as a toggle)
     gifts_paused: tree.gifts_paused === true,
+    // visitors are told only that gifts are paused, never by whom
+    paused_by_moderators: tree.gifts_paused_by_admin === true,
   };
 }
 
 /** Accept-header JSON detection for the progressive-enhancement fetch paths. @param {import('express').Request} req */
 export const wantsJson = (req) => (req.headers.accept ?? '').startsWith('application/json');
 
-/** @param {{ paused?: boolean }} [timing] */
-export const giftsClosed = (timing) => (timing?.paused
-  ? new AppError(409, 'paused', "This tree isn't accepting new gifts right now. Its owner has paused them.")
-  : new AppError(409, 'not_accepting', 'This tree is no longer accepting gifts. Christmas morning has arrived!'));
+/** @param {{ paused?: boolean, pausedByModerators?: boolean, revealed?: boolean }} [timing] */
+export const giftsClosed = (timing) => {
+  if (timing?.revealed) return new AppError(409, 'not_accepting', 'This tree is no longer accepting gifts. Christmas morning has arrived!');
+  if (timing?.pausedByModerators) return new AppError(409, 'paused', "This tree isn't accepting new gifts right now.");
+  if (timing?.paused) return new AppError(409, 'paused', "This tree isn't accepting new gifts right now. Its owner has paused them.");
+  return new AppError(409, 'not_accepting', 'This tree is no longer accepting gifts. Christmas morning has arrived!');
+};

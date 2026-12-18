@@ -1,9 +1,11 @@
 <%- include('partials/head', { bodyClass: 'page-simple' }) %>
 <div class="narrow center">
-  <p class="eyebrow">Error <%= status %></p>
-  <h1 class="h1"><%= status === 404 ? 'Lost in the snow' : status === 429 ? 'Just a moment' : 'Oh, holly!' %></h1>
+  <% const maint = locals.code === 'maintenance'; %>
+  <p class="eyebrow"><%= maint ? 'Maintenance' : `Error ${status}` %></p>
+  <h1 class="h1"><%= maint ? 'Back very soon' : status === 404 ? 'Lost in the snow' : status === 429 ? 'Just a moment' : 'Oh, holly!' %></h1>
   <p class="lede-sm"><%= message %></p>
-  <% if (locals.reqId && status >= 500) { %><p class="muted small">Reference: <span class="mono"><%= reqId %></span></p><% } %>
-  <p class="cta-row center"><a class="btn btn-gold" href="/">Go home</a></p>
+  <% if (locals.reqId && status >= 500 && !maint) { %><p class="muted small">Reference: <span class="mono"><%= reqId %></span></p><% } %>
+  <% if (maint) { %><p class="small muted"><a class="link" href="/help">Help &amp; contact</a> · <a class="link" href="/privacy">Privacy Policy</a></p>
+  <% } else { %><p class="cta-row center"><a class="btn btn-gold" href="/">Go home</a></p><% } %>
 </div>
 <%- include('partials/foot') %>

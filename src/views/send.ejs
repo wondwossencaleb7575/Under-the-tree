@@ -50,6 +50,7 @@
       <%- include('partials/choices', { ch: { name: 'ribbon', legend: 'Ribbon', list: o.RIBBONS, current: values.ribbon, kind: 'ribbon', error: errors.ribbon } }) %>
       <%- include('partials/choices', { ch: { name: 'pattern', legend: 'Pattern', list: o.PATTERNS, current: values.pattern, kind: 'pattern', error: errors.pattern } }) %>
 
+      <p class="hint">Once placed, your gift <strong>can't be edited or taken back</strong>. <%= tree.display_name %> can open it from midnight on 25 December in their timezone.</p>
       <p class="hint">Please be kind. Messages that harass or threaten someone break our <a class="link" href="/terms">Terms</a>. <a class="link" href="/safety">Safety</a></p>
       <button class="btn btn-gold btn-lg btn-block" type="submit" data-busy-label="Placing your gift…">Place Gift</button>
     </form>

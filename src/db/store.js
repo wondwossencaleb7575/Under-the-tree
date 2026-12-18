@@ -5,7 +5,7 @@ import { withTransaction } from './pool.js';
 import { runPurge } from './purge.js';
 
 const PUBLIC_TREE_COLUMNS = `t.id, t.slug, t.display_name, t.greeting, t.theme, t.background, t.lights,
-  t.ornaments, t.topper, t.snow, t.gift_decor, t.reveal_at, t.status, t.gifts_paused`;
+  t.ornaments, t.topper, t.snow, t.gift_decor, t.reveal_at, t.status, t.gifts_paused, t.gifts_paused_by_admin`;
 
 export const BOX_LIMIT = 48;
 
@@ -285,9 +285,13 @@ export function createStore(pool) {
       const { rows } = await pool.query('SELECT * FROM utt.admin_tree_detail($1, $2)', [tokenHash, slug]);
       return rows[0] ?? null;
     },
-    /** @param {Buffer} tokenHash @param {string} slug @param {string} action @param {string|null} confirm */
-    async adminTreeAction(tokenHash, slug, action, confirm) {
-      const { rows } = await pool.query('SELECT utt.admin_tree_action($1, $2, $3, $4) AS r', [tokenHash, slug, action, confirm]);
+    /**
+     * Every action but 'review' needs a moderation reason; 'delete' also needs the code typed again.
+     * @param {Buffer} tokenHash @param {string} slug @param {string} action @param {string|null} confirm
+     * @param {string|null} reason @param {string|null} note
+     */
+    async adminTreeAction(tokenHash, slug, action, confirm, reason, note) {
+      const { rows } = await pool.query('SELECT utt.admin_tree_action($1, $2, $3, $4, $5, $6) AS r', [tokenHash, slug, action, confirm, reason, note]);
       return /** @type {string|null} */ (rows[0].r);
     },
     /** @param {Buffer} tokenHash @param {string} reportId */
@@ -295,15 +299,72 @@ export function createStore(pool) {
       const { rows } = await pool.query('SELECT * FROM utt.admin_reported_gift($1, $2)', [tokenHash, reportId]);
       return rows[0] ?? null;
     },
-    /** @param {Buffer} tokenHash @param {string} reportId @param {string} action */
-    async adminGiftAction(tokenHash, reportId, action) {
-      const { rows } = await pool.query('SELECT utt.admin_gift_action($1, $2, $3) AS r', [tokenHash, reportId, action]);
+    /** @param {Buffer} tokenHash @param {string} reportId @param {string} action @param {string|null} reason @param {string|null} note */
+    async adminGiftAction(tokenHash, reportId, action, reason, note) {
+      const { rows } = await pool.query('SELECT utt.admin_gift_action($1, $2, $3, $4, $5) AS r', [tokenHash, reportId, action, reason, note]);
       return /** @type {string|null} */ (rows[0].r);
+    },
+    /** A gift report's facts and history, never its message (works for closed reports too). @param {Buffer} tokenHash @param {string} reportId */
+    async adminGiftReport(tokenHash, reportId) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_gift_report($1, $2)', [tokenHash, reportId]);
+      return rows[0] ?? null;
     },
     /** @param {Buffer} tokenHash */
     async adminAuditRecent(tokenHash, limit = 100) {
       const { rows } = await pool.query('SELECT * FROM utt.admin_audit_recent($1, $2)', [tokenHash, limit]);
       return rows;
+    },
+
+    /** Live figures, all-time totals and the last 14 days, as numbers only. @param {Buffer} tokenHash */
+    async adminOverview(tokenHash) {
+      const { rows } = await pool.query('SELECT utt.admin_overview($1) AS o', [tokenHash]);
+      return rows[0].o;
+    },
+    /** @param {Buffer} tokenHash @param {number} limit */
+    async adminRecentErrors(tokenHash, limit = 10) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_recent_errors($1, $2)', [tokenHash, limit]);
+      return rows;
+    },
+    /** @param {Buffer} tokenHash @param {string|null} query @param {string} filter @param {number} limit @param {number} offset */
+    async adminTrees(tokenHash, query, filter, limit, offset) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_trees($1, $2, $3, $4, $5)', [tokenHash, query, filter, limit, offset]);
+      return rows;
+    },
+    /** @param {Buffer} tokenHash @param {string} kind @param {string} status @param {string} reason @param {number} limit @param {number} offset */
+    async adminReports(tokenHash, kind, status, reason, limit, offset) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_reports($1, $2, $3, $4, $5, $6)', [tokenHash, kind, status, reason, limit, offset]);
+      return rows;
+    },
+    /** @param {Buffer} tokenHash @param {string|null} before @param {string|null} action @param {number} limit */
+    async adminAuditPage(tokenHash, before, action, limit) {
+      const { rows } = await pool.query('SELECT * FROM utt.admin_audit_page($1, $2, $3, $4)', [tokenHash, before, action, limit]);
+      return rows;
+    },
+    /** @param {Buffer} tokenHash @param {boolean} on @param {string|null} message */
+    async adminSetMaintenance(tokenHash, on, message) {
+      const { rows } = await pool.query('SELECT utt.admin_set_maintenance($1, $2, $3) AS ok', [tokenHash, on, message]);
+      return rows[0].ok === true;
+    },
+    /** Database round trip in milliseconds (shown on the overview). */
+    async ping() {
+      const start = process.hrtime.bigint();
+      await pool.query('SELECT 1');
+      return Number(process.hrtime.bigint() - start) / 1e6;
+    },
+
+    // ---- operations ----
+    /** The maintenance switch as the public may see it. @returns {Promise<{ maintenance: boolean, message: string|null }>} */
+    async serviceState() {
+      const { rows } = await pool.query('SELECT * FROM utt.service_state()');
+      return rows[0] ?? { maintenance: false, message: null };
+    },
+    /** Adds one to today's count of an app-side event ('gift_rejected' or 'reveal_visit'). @param {'gift_rejected'|'reveal_visit'} name */
+    async countEvent(name) {
+      await pool.query('SELECT utt.count_event($1)', [name]);
+    },
+    /** A server error: status, code, route pattern and request id only. @param {{ status: number, code: string, route: string, reqId: string }} e */
+    async recordError(e) {
+      await pool.query('SELECT utt.record_error($1, $2, $3, $4)', [e.status, e.code, e.route, e.reqId]);
     },
 
     /** Retention purge in batches, within a time budget. @param {{ budgetMs?: number, batch?: number }} [opts] */

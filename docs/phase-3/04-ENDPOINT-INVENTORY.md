@@ -1,8 +1,8 @@
-# Under the Tree: API and endpoint inventory (Phase 3, updated in Phase 4)
+# Under the Tree: API and endpoint inventory (Phase 3, updated in Phases 4 and 5)
 
-17 December 2026 · branch `phase-3-security`; Phase 4 rows (#39–#43) and changed rows (#11, #15, #38) updated on `phase-4-reveal`
+17 December 2026 · branch `phase-3-security`; Phase 4 rows (#39–#43) and changed rows (#11, #15, #38) updated on `phase-4-reveal`; Phase 5 rows (#44–#48) and changed admin rows (#29, #32–#37) updated on `phase-5-admin` (18 December 2026)
 
-This lists every route the app serves: **43 routes** plus static files. The list is enforced by a test: `test/integration/security-api.test.js` → "inventory: every route in the code is in the reviewed list, and nothing else exists". That test reads every `r.get/post/use` in `src/routes/` and fails if a route exists that isn't here. A second test, "inventory: what an anonymous visitor gets from every route", checks each row's *Visitor gets* column against the running app.
+This lists every route the app serves: **48 routes** plus static files. The list is enforced by a test: `test/integration/security-api.test.js` → "inventory: every route in the code is in the reviewed list, and nothing else exists". That test reads every `r.get/post/use` in `src/routes/` and fails if a route exists that isn't here. A second test, "inventory: what an anonymous visitor gets from every route", checks each row's *Visitor gets* column against the running app.
 
 ## Layers every request passes
 
@@ -71,6 +71,7 @@ The "Visitor gets" column is what the inventory test asserts for an anonymous re
 | 3 | GET | `/privacy` | visitor | none | none | none | policy text | public 300 s | 200 |
 | 4 | GET | `/terms` | visitor | none | none | none | terms text | public 300 s | 200 |
 | 5 | GET | `/safety` | visitor | none | none | none | safety text | public 300 s | 200 |
+| 44 | GET | `/help` | visitor | none | none | none | help, FAQ and contact text; the operator's name and email when configured, otherwise "will be published before launch" (Phase 5) | public 300 s | 200 |
 | 6 | GET | `/healthz` | visitor | none | none | none | `{ok}` only: no versions, no errors | no-store | 200 |
 
 ### Creating a tree
@@ -136,15 +137,25 @@ Every row: the session is checked in the database; the tree comes from the sessi
 
 | # | Method | Path | Access | Authorization | Input and validation | Limits | Returns (sensitive?) | Cache | Visitor gets |
 |---|---|---|---|---|---|---|---|---|---|
-| 29 | GET | `/admin` | admin (login form otherwise) | admin session → `utt.admin_queue` | `n` notice allowlist | none | open reports **without message text**: kind, tree, reasons, number of reports, oldest | no-store, noindex, nofollow | 200 (login form) |
+| 29 | GET | `/admin` | admin (login form otherwise) | admin session → `utt.admin_overview`, `admin_queue`, `admin_audit_page`, `admin_recent_errors` | none | none | **Phase 5 overview:** aggregate counts (trees, gifts, reports by status, 14 days of daily totals), the 10 oldest active reports, recent moderation, recent server errors (route pattern and reference only), database round trip. **No message text, slug list of owners, or credentials.** | no-store, noindex, nofollow | 200 (login form) |
 | 30 | POST | `/admin/login` | visitor | CSRF 1 + token `admin-login` (min age 0.5 s) | username pattern; password ≤ 200; 6-digit TOTP | adminLoginPerIp, adminLoginPerUser, adminLoginGlobal, counted first | one generic failure message; dummy scrypt for unknown names; the `utt_admin` cookie on success | no-store | 401 |
 | 31 | POST | `/admin/sign-out` | admin | admin session + token `admin` (scope = admin id) | none | adminWrite | revokes the session in the database; audited | no-store | 401 |
-| 32 | GET | `/admin/find` | admin | admin session | `tree`: a slug or a full tree link (strict regex) | none | 303 to the tree page; 422 with the queue if it isn't one | no-store | 303 → `/admin` |
-| 33 | GET | `/admin/trees/:slug` | admin | admin session → `utt.admin_tree_detail` | slug | none | code, name, greeting, status, paused flag, gift count, created and reveal times, open reports. **No messages.** | no-store | 303 → `/admin` |
-| 34 | POST | `/admin/trees/:slug/:action` | admin | admin session + token `admin` | action ∈ suspend / unsuspend / dismiss / delete; delete needs the slug typed again (422) | adminWrite | 303; audited in the database | no-store | 401 |
-| 35 | GET | `/admin/gift-reports/:id` | admin | admin session → `utt.admin_reported_gift` | UUID | none | **the reported gift's message (and sender if signed) only while its report is open**; every view is audited | no-store | 303 → `/admin` |
-| 36 | POST | `/admin/gift-reports/:id/:action` | admin | admin session + token `admin` | UUID; action ∈ remove / restore / dismiss; 409 if it no longer applies | adminWrite | 303; audited; the owner sees a removal event | no-store | 401 |
-| 37 | GET | `/admin/audit` | admin | admin session → `utt.admin_audit_recent` | none | none | the last 200 audit rows: time, moderator, action, target, detail (ids, slug, previous status; never message text) | no-store | 303 → `/admin` |
+| 32 | GET | `/admin/find` | admin | admin session | `tree`: a slug or a full tree link (strict regex) | none | 303 to the tree page; 422 with the overview if it isn't one | no-store | 303 → `/admin` |
+| 33 | GET | `/admin/trees/:slug` | admin | admin session → `utt.admin_tree_detail` | slug | none | code, name, greeting, status, owner and moderator pause flags, gift and removed counts, created and reveal times, owner timezone, tree reports (with status and resolution), gift reports (id, reason, status), moderation history (≤ 50). **No messages, no owner credentials.** | no-store | 303 → `/admin` |
+| 34 | POST | `/admin/trees/:slug/:action` | admin | admin session + token `admin` | action ∈ review / suspend / unsuspend / dismiss / pause_gifts / resume_gifts / delete; every action but review needs a listed `reason` (422); optional `note` ≤ 300; delete needs the slug typed again (422); 409 if it no longer applies | adminWrite | 303; audited in the same transaction with reason and note | no-store | 401 |
+| 35 | GET | `/admin/gift-reports/:id` | admin | admin session → `utt.admin_gift_report` (facts and history), plus `utt.admin_reported_gift` while active | UUID | none | report facts, status and history for any report; **the gift's message (and sender if signed) only while the report is pending or under review**, and every such view is audited. Closed reports show no message (Phase 5, P5-01). | no-store | 303 → `/admin` |
+| 36 | POST | `/admin/gift-reports/:id/:action` | admin | admin session + token `admin` | UUID; action ∈ review / remove / restore / dismiss; every action but review needs a listed `reason` (422); note ≤ 300; 409 if it no longer applies. Restore works after the report closed. | adminWrite | 303; audited; the owner sees a removal event | no-store | 401 |
+| 37 | GET | `/admin/audit` | admin | admin session → `utt.admin_audit_page` | `action` (allowlist), `before` (digits only) | none | 50 rows a page, newest first, keyset paging: time, moderator, action, target, reason, note (ids, slug, previous status; never message text) | no-store | 303 → `/admin` |
+| 45 | GET | `/admin/trees` | admin | admin session → `utt.admin_trees` | `q` ≤ 60 (a code, a link, or part of a display name; wildcards escaped), `filter` ∈ all / active / hidden / paused / reported, `page` | none | 25 trees a page: code, name, status, pause flags, gift count, active reports, created, reveal. **No messages, no credentials.** | no-store | 303 → `/admin` |
+| 46 | GET | `/admin/reports` | admin | admin session → `utt.admin_reports` | `kind`, `status`, `reason` (allowlists), `page` | none | 25 reports a page, active first: kind, tree, category, owner's note (truncated), status, times, resolution. **No message text.** | no-store | 303 → `/admin` |
+| 47 | GET | `/admin/settings` | admin | admin session → `utt.service_state` | none | none | maintenance switch state and message; whether the operator details are configured (yes/no only) | no-store | 303 → `/admin` |
+| 48 | POST | `/admin/settings/maintenance` | admin | admin session + token `admin` | `maintenance` ∈ on / off; `message` ≤ 200, one line; turning it on needs `confirm=yes` (422) | adminWrite | 303; audited (`maintenance_on/off`, with the message); this instance obeys at once, others within `MAINTENANCE_CACHE_MS` | no-store | 401 |
+
+### Maintenance mode (Phase 5)
+
+While maintenance is on (the `MAINTENANCE_MODE` env switch or the dashboard switch), every route except `/admin*`, `/cron/*`, `/healthz` and `/privacy`, `/terms`, `/safety`, `/help` answers **503** with `Retry-After: 300` and `Cache-Control: no-store`. The database separately refuses new trees and gifts (`utt:maintenance`). Pages cached publicly before it began (`/` for 60 s, CDN up to 300 s) may still be served from a cache for that long; they hold no personal data.
+
+Phase 5 rows are numbered from 44 so that earlier numbers stay stable; they are listed next to the routes they belong with.
 
 ### Cron
 

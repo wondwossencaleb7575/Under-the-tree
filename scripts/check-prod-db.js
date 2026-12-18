@@ -17,9 +17,11 @@ const SECRET_COLUMNS = [
   ['owner_sessions', 'token_hash'],
 ];
 // Tables the app role must have no privileges on at all.
-const CLOSED_TABLES = ['admins', 'admin_sessions', 'admin_audit_log', 'tree_reports', 'gift_reports', 'tree_events', 'used_challenges', 'rate_limits'];
+const CLOSED_TABLES = ['admins', 'admin_sessions', 'admin_audit_log', 'tree_reports', 'gift_reports', 'tree_events', 'used_challenges', 'rate_limits',
+  'settings', 'daily_metrics', 'error_events'];
 // Functions that must not be executable by the app role (internal or CLI-only).
-const CLOSED_FUNCTIONS = ['admin_check', 'admin_audit', 'admin_cli_create', 'admin_cli_disable', 'session_tree', 'owner_rotate_key', 'consume_rate_limit', 'consume_rate_limits'];
+const CLOSED_FUNCTIONS = ['admin_check', 'admin_audit', 'admin_cli_create', 'admin_cli_disable', 'session_tree', 'owner_rotate_key', 'consume_rate_limit', 'consume_rate_limits',
+  'metric_add', 'metrics_compact', 'metrics_count_rows', 'metrics_gift_opened'];
 const API_ROLES = ['anon', 'authenticated', 'service_role'];
 
 /**

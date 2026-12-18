@@ -1,7 +1,11 @@
-<nav class="admin-nav" aria-label="Moderation">
-  <a class="link" href="/admin">Queue</a>
-  <a class="link" href="/admin/audit">Audit log</a>
-  <span class="muted small">Signed in as <%= an.admin.username %></span>
+<nav class="admin-nav" aria-label="Admin">
+  <% const navItems = [['overview', '/admin', 'Overview'], ['trees', '/admin/trees', 'Trees'], ['reports', '/admin/reports', 'Reports'], ['audit', '/admin/audit', 'Activity log'], ['settings', '/admin/settings', 'Settings']]; %>
+  <ul class="admin-nav-list">
+    <% navItems.forEach(([key, href, label]) => { %>
+    <li><a class="admin-nav-link" href="<%= href %>"<% if (an.section === key) { %> aria-current="page"<% } %>><%= label %></a></li>
+    <% }) %>
+  </ul>
+  <span class="muted small">Signed in as <strong><%= an.admin.username %></strong></span>
   <form method="post" action="/admin/sign-out" class="inline">
     <input type="hidden" name="form_token" value="<%= an.formToken %>">
     <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>

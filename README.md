@@ -10,7 +10,8 @@ Under the Tree lets anyone create a personal Christmas tree, share its link, and
 - **Phase 2 (Core Product):** built and tested locally. Not deployed. See the [Phase 2 report](docs/phase-2/PHASE-2-REPORT.md).
 - **Phase 3 (Security and Ownership hardening):** built and tested locally. Not deployed. See the [Phase 3 security report](docs/phase-3/03-PHASE-3-SECURITY-REPORT.md), the [findings](docs/phase-3/01-SECURITY-FINDINGS.md), the [threat model](docs/phase-3/02-THREAT-MODEL.md) and the [endpoint inventory](docs/phase-3/04-ENDPOINT-INVENTORY.md).
 - **Phase 4 (Database integrity, gift lifecycle, Christmas reveal, data reliability):** built and tested locally. Not deployed. See the [Phase 4 report](docs/phase-4/03-PHASE-4-REPORT.md), the [audit](docs/phase-4/01-PHASE-4-AUDIT.md) and the [backup and recovery runbook](docs/phase-4/02-BACKUP-AND-RECOVERY.md).
-- Next: Phase 5.
+- **Phase 5 (Admin dashboard, moderation, user experience, operational readiness):** built and tested locally. Not deployed. See the [Phase 5 report](docs/phase-5/02-PHASE-5-REPORT.md) and the [audit and plan](docs/phase-5/01-PHASE-5-AUDIT-AND-PLAN.md).
+- Next: Phase 6 (final validation and launch preparation).
 
 ## Stack
 
@@ -46,7 +47,9 @@ You need Node 22 and a PostgreSQL 16 server you control.
    |---|---|
    | `CRON_SECRET` | bearer secret for the daily purge (`GET /cron/purge`); required in production. Without it the route doesn't exist. |
    | `POW_BITS` | difficulty of the anti-flood puzzle (default 15; at least 12 in production) |
-   | `OPERATOR_NAME`, `CONTACT_EMAIL` | shown on the legal pages; required in production |
+   | `OPERATOR_NAME`, `CONTACT_EMAIL` | shown on the legal and help pages; required in production |
+   | `MAINTENANCE_MODE` | `on` shows every visitor the maintenance page (503) without touching the database; use it when the database is down or being migrated. Default `off`. Moderators can also switch maintenance on from the dashboard. |
+   | `MAINTENANCE_CACHE_MS` | how often each server copy re-reads the dashboard's maintenance switch (default 10000 ms, at most 60000) |
 
 3. Create the schema, then give the `utt_app` role a password and LOGIN (as a database administrator).
 
@@ -114,3 +117,12 @@ npm run admin create alice
 ```
 
 It asks for a password twice (12 to 200 characters, without the username), then shows a QR code for an authenticator app and asks for one code to confirm. Moderators sign in at `/admin` with the password and a current code. Every sign-in and action is written to an append-only audit log.
+
+The dashboard (Phase 5) has five sections:
+- **Overview:** daily totals and recent errors, with no message text.
+- **Trees:** search by code, link or name, and filter.
+- **Reports:** reports move through Pending → Under review → Action taken / Dismissed. Each action needs a reason and takes an optional internal note.
+- **Activity log.**
+- **Settings:** maintenance mode.
+
+Moderators can hide a tree, pause its new gifts (the owner can't undo this), remove a reported gift and restore it later, or delete a tree after typing its code again. A gift's message is shown only while its report is active, and every view is logged.

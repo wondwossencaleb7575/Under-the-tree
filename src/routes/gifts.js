@@ -6,7 +6,8 @@ import { CATEGORIES, COLORS, DEFAULT_GIFT, PATTERNS, RIBBONS, SHAPES, values } f
 import { abuseGate, flagSuspect } from '../security/abuse.js';
 import { abuseRef } from '../security/client-ip.js';
 import { encryptField, giftAad, hmac } from '../security/crypto.js';
-import { AppError, forbidden, treeNotFound } from '../security/errors.js';
+import { AppError, forbidden, isDatabaseUnavailable, treeNotFound } from '../security/errors.js';
+import { isMaintenanceRefusal } from '../security/maintenance.js';
 import { log } from '../security/logger.js';
 import { checkFormToken, issueFormToken } from '../security/session.js';
 import { dedupText, validateGiftInput } from '../validation/fields.js';
@@ -16,8 +17,15 @@ import { giftsClosed, loadPublicTree, publicTreeView, treeTiming, wantsJson } fr
 export function giftRoutes({ config, store }) {
   const r = Router();
 
+  /**
+   * Counts a refused gift in today's aggregate total (no tree, network or
+   * content is recorded). Best effort: a counting failure never blocks a reply.
+   */
+  const countRejected = () => store.countEvent('gift_rejected').catch(() => {});
+
   /** @param {any} res @param {Record<string, any>} tree @param {{ values?: Record<string, any>, errors?: Record<string, string>, status?: number }} [o] */
-  function renderSendForm(res, tree, { values: v = {}, errors = {}, status = 200 } = {}) {
+  async function renderSendForm(res, tree, { values: v = {}, errors = {}, status = 200 } = {}) {
+    if (status >= 400) await countRejected();
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
     res.status(status).render('send', {
@@ -38,6 +46,17 @@ export function giftRoutes({ config, store }) {
   });
 
   r.post('/send/:slug', async (req, res) => {
+    try {
+      return await sendGift(req, res);
+    } catch (err) {
+      // a refusal (403, 404, 409, 429...) is counted; our own outages are not the sender's
+      if (!isDatabaseUnavailable(err) && !isMaintenanceRefusal(err) && /** @type {any} */ (err)?.code !== 'maintenance') await countRejected();
+      throw err;
+    }
+  });
+
+  /** @param {any} req @param {any} res */
+  async function sendGift(req, res) {
     const body = req.body ?? {};
     const slug = String(req.params.slug);
     const json = wantsJson(req) || req.is('application/json');
@@ -58,6 +77,7 @@ export function giftRoutes({ config, store }) {
     const timing = treeTiming(tree);
     if (!timing.accepting) {
       if (json) throw giftsClosed(timing);
+      await countRejected();
       return renderClosed(res, tree, 409);
     }
 
@@ -72,7 +92,10 @@ export function giftRoutes({ config, store }) {
       return renderSendForm(res, tree, { values: echo, errors: { form: msg }, status: 400 });
     }
     if (!v.ok) {
-      if (json) return res.status(422).json({ error: 'invalid', fields: v.errors });
+      if (json) {
+        await countRejected();
+        return res.status(422).json({ error: 'invalid', fields: v.errors });
+      }
       return renderSendForm(res, tree, { values: echo, errors: v.errors, status: 422 });
     }
     const g = v.values;
@@ -131,8 +154,11 @@ export function giftRoutes({ config, store }) {
     } catch (err) {
       const e = /** @type {any} */ (err);
       if (e.hint === 'utt:not_accepting' || e.hint === 'utt:paused') {
-        if (json) throw giftsClosed({ paused: e.hint === 'utt:paused' });
-        return renderClosed(res, { ...tree, gifts_paused: e.hint === 'utt:paused' }, 409);
+        // closed while this gift was on its way: show the tree as it is now
+        const fresh = (await store.publicTree(tree.slug)) ?? tree;
+        if (json) throw giftsClosed(treeTiming(fresh));
+        await countRejected();
+        return renderClosed(res, fresh, 409);
       }
       // The tree was deleted while this gift was on its way (P4-07).
       if (e.code === '23503') throw treeNotFound();
@@ -146,7 +172,7 @@ export function giftRoutes({ config, store }) {
     log('info', { event: result === 'created' ? 'gift_created' : 'gift_retry', reqId: req.id, ipTag: req.ipTag });
     // Counted after the insert, so concurrent senders each get a real figure (P4-09).
     return placed(res, json, tree.slug, g, json ? await store.giftCount(tree.id) : 0);
-  });
+  }
 
   /** An idempotency key that already holds a different gift: offer to send this one as a new gift. */
   function keyReused(/** @type {any} */ req, /** @type {any} */ res, /** @type {boolean} */ json, /** @type {any} */ tree, /** @type {Record<string, string>} */ echo) {

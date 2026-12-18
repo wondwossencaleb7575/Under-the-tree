@@ -41,13 +41,13 @@ test('unauthenticated and public users get no admin data and can take no admin a
   assert.doesNotMatch(home.text, /Moderation queue|Reported/);
   assert.equal(home.headers.get('cache-control'), 'no-store');
   assert.match(home.headers.get('x-robots-tag'), /noindex/);
-  for (const p of ['/admin/audit', `/admin/trees/${owner.slug}`, `/admin/find?tree=${owner.slug}`, `/admin/gift-reports/${crypto.randomUUID()}`]) {
+  for (const p of ['/admin/audit', '/admin/trees', '/admin/reports', '/admin/settings', `/admin/trees/${owner.slug}`, `/admin/find?tree=${owner.slug}`, `/admin/gift-reports/${crypto.randomUUID()}`]) {
     const r = await v.get(p);
     assert.equal(r.status, 303, p);
     assert.equal(r.headers.get('location'), '/admin');
   }
-  for (const p of [`/admin/trees/${owner.slug}/suspend`, `/admin/trees/${owner.slug}/delete`, `/admin/gift-reports/${crypto.randomUUID()}/remove`, '/admin/sign-out']) {
-    const r = await v.post(p, { form: { form_token: mint(t.config, 'admin', mod.id), confirm: owner.slug } });
+  for (const p of [`/admin/trees/${owner.slug}/suspend`, `/admin/trees/${owner.slug}/delete`, `/admin/gift-reports/${crypto.randomUUID()}/remove`, '/admin/sign-out', '/admin/settings/maintenance']) {
+    const r = await v.post(p, { form: { form_token: mint(t.config, 'admin', mod.id), confirm: owner.slug, reason: 'spam', maintenance: 'on' } });
     assert.equal(r.status, 401, p);
   }
   // a forged admin cookie is just as useless
@@ -78,8 +78,8 @@ test('login: password and current TOTP code; cookie is HttpOnly, SameSite=Strict
   const set = res.headers.getSetCookie().find((s) => s.startsWith('utt_admin='));
   assert.match(set, /; Path=\/; HttpOnly; SameSite=Strict; Max-Age=28800$/);
   const q = await c.get('/admin');
-  assert.match(q.text, /Moderation queue/);
-  assert.match(q.text, /Signed in as mod\.one/);
+  assert.match(q.text, /Overview<\/h1>/);
+  assert.match(q.text, /Signed in as <strong>mod\.one/);
   assert.equal((await audit('login')).length, before + 1);
   const row = (await t.db.su.query('SELECT token_hash FROM utt.admin_sessions WHERE admin_id = $1 AND revoked_at IS NULL', [mod.id])).rows[0];
   assert.equal(row.token_hash.length, 32, 'only a hash of the session token is stored');
@@ -155,7 +155,7 @@ test('admin sessions: one at a time, 30 minutes idle, 8 hours at most, sign-out 
   const start = await t.store.now();
   for (let m = 25; m <= 8 * 60; m += 25) {
     await t.db.setNow(new Date(start.getTime() + m * 60_000));
-    assert.equal((await c.get('/admin')).text.includes('Moderation queue'), true, `minute ${m}`);
+    assert.equal((await c.get('/admin')).text.includes('Overview</h1>'), true, `minute ${m}`);
   }
   await t.db.setNow(new Date(start.getTime() + 8 * 3600_000 + 60_000));
   assert.match((await c.get('/admin')).text, /Moderator sign-in/);
@@ -182,7 +182,9 @@ test('tree moderation: report, suspend (public 404, owner notice), restore, dele
   assert.match(detail.text, /&lt;script&gt;alert\(1\)&lt;\/script&gt; mean words/, 'report notes are escaped');
   assert.doesNotMatch(detail.text, /<script>alert/);
   const tok = await adminToken(c);
-  const s = await c.post(`/admin/trees/${owner.slug}/suspend`, { form: { form_token: tok } });
+  const noReason = await c.post(`/admin/trees/${owner.slug}/suspend`, { form: { form_token: tok } });
+  assert.equal(noReason.status, 422, 'hiding a tree needs a recorded reason');
+  const s = await c.post(`/admin/trees/${owner.slug}/suspend`, { form: { form_token: tok, reason: 'harassment' } });
   assert.equal(s.status, 303);
   assert.equal((await client(t.base).get(`/tree/${owner.slug}`)).status, 404);
   assert.match((await owner.c.get('/my-tree')).text, /Your tree is suspended/);
@@ -191,22 +193,23 @@ test('tree moderation: report, suspend (public 404, owner notice), restore, dele
   assert.equal(a.admin_username, 'mod.one');
   assert.equal(a.target_id, owner.treeId);
   assert.equal(a.detail.slug, owner.slug);
-  assert.equal((await c.post(`/admin/trees/${owner.slug}/unsuspend`, { form: { form_token: tok } })).status, 303);
+  assert.equal(a.detail.reason, 'harassment');
+  assert.equal((await c.post(`/admin/trees/${owner.slug}/unsuspend`, { form: { form_token: tok, reason: 'resolved' } })).status, 303);
   assert.equal((await client(t.base).get(`/tree/${owner.slug}`)).status, 200);
   assert.equal((await audit('tree_unsuspended')).length, 1);
   // delete needs the code typed again
   const victim = await createTree(t, client(t.base), { display_name: 'ToDelete' });
-  const wrong = await c.post(`/admin/trees/${victim.slug}/delete`, { form: { form_token: tok, confirm: 'nope' } });
+  const wrong = await c.post(`/admin/trees/${victim.slug}/delete`, { form: { form_token: tok, confirm: 'nope', reason: 'spam' } });
   assert.equal(wrong.status, 422);
   assert.equal((await client(t.base).get(`/tree/${victim.slug}`)).status, 200);
-  const del = await c.post(`/admin/trees/${victim.slug}/delete`, { form: { form_token: tok, confirm: victim.slug.toUpperCase() } });
+  const del = await c.post(`/admin/trees/${victim.slug}/delete`, { form: { form_token: tok, confirm: victim.slug.toUpperCase(), reason: 'spam' } });
   assert.equal(del.status, 303);
   assert.equal((await client(t.base).get(`/tree/${victim.slug}`)).status, 404);
   const d = (await audit('tree_deleted')).at(-1);
   assert.equal(d.target_id, victim.treeId, 'the audit row outlives the tree');
   // unknown actions and trees
-  assert.equal((await c.post(`/admin/trees/${owner.slug}/promote`, { form: { form_token: tok } })).status, 404);
-  assert.equal((await c.post('/admin/trees/zzzzzzzzzzzz/suspend', { form: { form_token: tok } })).status, 404);
+  assert.equal((await c.post(`/admin/trees/${owner.slug}/promote`, { form: { form_token: tok, reason: 'spam' } })).status, 404);
+  assert.equal((await c.post('/admin/trees/zzzzzzzzzzzz/suspend', { form: { form_token: tok, reason: 'spam' } })).status, 404);
   assert.equal((await c.get("/admin/trees/' OR 1=1")).status, 404);
 });
 
@@ -233,20 +236,28 @@ test('gift moderation: messages readable only while a report is open, every view
   const page = await c.get(`/admin/gift-reports/${reportId}`);
   assert.equal(page.status, 200);
   assert.match(page.text, /Abusive anonymous text/);
-  assert.match(page.text, /Anonymous \(we store nothing that identifies the sender\)/);
+  assert.match(page.text, /Anonymous: no name was given\. This console never shows anything about the sender\./);
+  assert.doesNotMatch(page.text, /untraceable/i);
   assert.doesNotMatch(page.text, /203\.0\.113\.240/);
   assert.equal(page.headers.get('cache-control'), 'no-store');
   assert.equal((await audit('view_reported_gift')).length, views + 1);
   const tok = await adminToken(c);
-  assert.equal((await c.post(`/admin/gift-reports/${reportId}/remove`, { form: { form_token: tok } })).status, 303);
+  assert.equal((await c.post(`/admin/gift-reports/${reportId}/remove`, { form: { form_token: tok } })).status, 422, 'removing needs a recorded reason');
+  assert.equal((await c.post(`/admin/gift-reports/${reportId}/remove`, { form: { form_token: tok, reason: 'harassment' } })).status, 303);
   const after = await openGiftsForOwner({ config: t.config, store: t.store }, sess);
   assert.ok(!after.some((g) => g.id === bad.id), 'removed gifts are not opened');
   assert.equal((await audit('gift_removed')).at(-1).target_id, bad.id);
-  // the report is closed now: the message can no longer be read
-  assert.equal((await c.get(`/admin/gift-reports/${reportId}`)).status, 404);
-  assert.equal((await c.post(`/admin/gift-reports/${reportId}/restore`, { form: { form_token: tok } })).status, 303);
+  // the report is closed now: its history page stays (so the gift can be
+  // restored, P5-01) but the message can no longer be read, and reading it is not audited again
+  const viewsBefore = (await audit('view_reported_gift')).length;
+  const closed = await c.get(`/admin/gift-reports/${reportId}`);
+  assert.equal(closed.status, 200);
+  assert.doesNotMatch(closed.text, /Abusive anonymous text/);
+  assert.match(closed.text, /Restore gift/);
+  assert.equal((await audit('view_reported_gift')).length, viewsBefore);
+  assert.equal((await c.post(`/admin/gift-reports/${reportId}/restore`, { form: { form_token: tok, reason: 'mistake' } })).status, 303);
   assert.equal((await openGiftsForOwner({ config: t.config, store: t.store }, sess)).length, opened.length);
-  assert.equal((await c.post(`/admin/gift-reports/${reportId}/dismiss`, { form: { form_token: tok } })).status, 409, 'nothing open to dismiss');
+  assert.equal((await c.post(`/admin/gift-reports/${reportId}/dismiss`, { form: { form_token: tok, reason: 'no_violation' } })).status, 409, 'nothing open to dismiss');
   assert.equal((await c.get('/admin/gift-reports/not-a-uuid')).status, 404);
   await t.db.setNow(null);
 });
@@ -264,8 +275,8 @@ test('audit log: append-only for everyone, invisible to the app role, shown to a
   await assert.rejects(t.db.su.query('TRUNCATE utt.admin_audit_log'), (e) => e.hint === 'utt:append_only');
   const c = await signedIn(mod);
   const page = await c.get('/admin/audit');
-  assert.match(page.text, /tree_suspended/);
-  assert.match(page.text, /view_reported_gift/);
+  assert.match(page.text, /<td>Hid a tree<\/td>/);
+  assert.match(page.text, /<td>Read a reported gift<\/td>/);
   assert.match(page.text, /mod-two/);
   assert.doesNotMatch(page.text, /Abusive anonymous text/, 'the log holds no message text');
   for (const r of (await t.db.su.query('SELECT detail FROM utt.admin_audit_log')).rows) {
@@ -277,6 +288,6 @@ test('admin writes are budgeted (120 per 10 minutes per admin)', async () => {
   const c = await signedIn(mod2);
   const tok = await adminToken(c);
   let last;
-  for (let i = 0; i < 121; i++) last = await c.post(`/admin/trees/${owner.slug}/dismiss`, { form: { form_token: tok } });
+  for (let i = 0; i < 121; i++) last = await c.post(`/admin/trees/${owner.slug}/dismiss`, { form: { form_token: tok, reason: 'no_violation' } });
   assert.equal(last.status, 429);
 });

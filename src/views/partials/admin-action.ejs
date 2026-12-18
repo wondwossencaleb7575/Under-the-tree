@@ -1,0 +1,23 @@
+<%# One moderation action: a reason (when needed), an optional internal note, a confirm button.
+    act: { id, url, label, summary, help, reasons (array or null), danger, confirm, formToken, noteMax } %>
+<details class="admin-action<%= act.danger ? ' is-danger' : '' %>">
+  <summary><%= act.summary %></summary>
+  <form class="form" method="post" action="<%= act.url %>" data-once<% if (act.confirm) { %> data-confirm="<%= act.confirm %>"<% } %>>
+    <input type="hidden" name="form_token" value="<%= act.formToken %>">
+    <% if (act.help) { %><p class="small muted"><%= act.help %></p><% } %>
+    <% if (act.reasons) { %>
+    <div class="field">
+      <label class="label" for="<%= act.id %>-reason">Reason</label>
+      <select class="input" id="<%= act.id %>-reason" name="reason" required data-msg="Please choose a reason.">
+        <option value="">Choose a reason…</option>
+        <% act.reasons.forEach((rs) => { %><option value="<%= rs.value %>"><%= rs.label %></option><% }) %>
+      </select>
+    </div>
+    <% } %>
+    <div class="field">
+      <label class="label" for="<%= act.id %>-note">Internal note <span class="muted">(optional, moderators only)</span></label>
+      <textarea class="input" id="<%= act.id %>-note" name="note" rows="2" maxlength="<%= act.noteMax %>"></textarea>
+    </div>
+    <button class="btn <%= act.danger ? 'btn-danger' : 'btn-gold' %>" type="submit"><%= act.label %></button>
+  </form>
+</details>

@@ -1,0 +1,136 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
+<div class="narrow admin">
+  <%- include('partials/admin-nav', { an: { admin, formToken, section } }) %>
+  <h1 class="h1">Overview</h1>
+  <% if (o.maintenance || envMaintenance) { %>
+  <p class="alert alert-error" role="status"><strong>Maintenance mode is on.</strong> The public sees the maintenance page and no new trees or gifts can be made. <a class="link" href="/admin/settings">Settings</a></p>
+  <% } %>
+  <p class="small muted">Figures come from the live database at <%= utc(o.now) %>. Counts are totals only: they never name a tree, a person or a network.</p>
+
+  <section class="card" aria-labelledby="attention-h">
+    <h2 class="h3" id="attention-h">Needs attention</h2>
+    <% const active = o.gift_reports.open + o.gift_reports.reviewing + o.tree_reports.open + o.tree_reports.reviewing; %>
+    <% if (!queueTotal) { %>
+    <p class="muted">No pending reports. 🎄</p>
+    <% } else { %>
+    <p><strong><%= active %></strong> active report<%= active === 1 ? '' : 's' %> (<%= o.gift_reports.open + o.tree_reports.open %> pending, <%= o.gift_reports.reviewing + o.tree_reports.reviewing %> under review). Oldest first:</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Reports needing attention, scrolls sideways on small screens">
+    <table class="admin-table">
+      <thead><tr><th scope="col">Kind</th><th scope="col">Tree</th><th scope="col">Reason</th><th scope="col">Reports</th><th scope="col">Since</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+      <tbody>
+      <% queue.forEach((q) => { %>
+        <tr>
+          <td><%= q.kind === 'tree' ? 'Tree' : 'Gift' %></td>
+          <td><%= q.title %></td>
+          <td><%= q.reasons.split(', ').map((x) => mod.reasonLabel(x)).join('; ') %></td>
+          <td><%= q.open_count %></td>
+          <td><time datetime="<%= q.oldest_at.toISOString() %>"><%= utc(q.oldest_at) %></time></td>
+          <td><a class="link" href="<%= q.kind === 'tree' ? `/admin/trees/${q.ref}` : `/admin/gift-reports/${q.ref}` %>">Review<span class="sr-only"> <%= q.kind %> report about <%= q.title %></span></a></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    </div>
+    <p><a class="link" href="/admin/reports">All reports</a></p>
+    <% } %>
+  </section>
+
+  <form class="form card admin-find" method="get" action="/admin/find">
+    <div class="field">
+      <label class="label" for="tree">Go to a tree</label>
+      <input class="input mono" id="tree" name="tree" type="text" placeholder="Tree link or 12-character code" maxlength="300" autocomplete="off"<% if (findError) { %> aria-invalid="true" aria-describedby="err-tree"<% } %>>
+      <% if (findError) { %><p class="field-error" id="err-tree"><%= findError %></p><% } %>
+    </div>
+    <button class="btn btn-ghost" type="submit">Go</button>
+  </form>
+
+  <h2 class="h2">At a glance</h2>
+  <div class="stat-grid">
+    <section class="card stat" aria-labelledby="st-trees">
+      <h3 class="h3" id="st-trees">Trees</h3>
+      <dl class="stat-list">
+        <dt>Created (all time)</dt><dd><%= (o.totals.tree_created ?? 0).toLocaleString('en') %></dd>
+        <dt>Now in the database</dt><dd><%= o.trees.total.toLocaleString('en') %></dd>
+        <dt>Accepting gifts</dt><dd><%= o.trees.accepting.toLocaleString('en') %></dd>
+        <dt>Hidden by moderators</dt><dd><%= o.trees.hidden.toLocaleString('en') %></dd>
+        <dt>New gifts paused (owner / moderators)</dt><dd><%= o.trees.paused_by_owner %> / <%= o.trees.paused_by_moderators %></dd>
+        <dt>Opened (past their midnight)</dt><dd><%= o.trees.revealed.toLocaleString('en') %></dd>
+        <dt>Deleted (all time)</dt><dd><%= (o.totals.tree_deleted ?? 0).toLocaleString('en') %></dd>
+      </dl>
+    </section>
+    <section class="card stat" aria-labelledby="st-gifts">
+      <h3 class="h3" id="st-gifts">Gifts</h3>
+      <% const accepted = o.totals.gift_accepted ?? 0; const rejected = o.totals.gift_rejected ?? 0; %>
+      <dl class="stat-list">
+        <dt>Submitted (all time)</dt><dd><%= (accepted + rejected).toLocaleString('en') %></dd>
+        <dt>Accepted</dt><dd><%= accepted.toLocaleString('en') %></dd>
+        <dt>Refused (limits, closed trees, invalid)</dt><dd><%= rejected.toLocaleString('en') %></dd>
+        <dt>Stored now</dt><dd><%= o.gifts.stored.toLocaleString('en') %></dd>
+        <dt>Removed by moderators</dt><dd><%= o.gifts.removed.toLocaleString('en') %></dd>
+        <dt>Opened by their owners</dt><dd><%= o.gifts.opened.toLocaleString('en') %></dd>
+      </dl>
+    </section>
+    <section class="card stat" aria-labelledby="st-reports">
+      <h3 class="h3" id="st-reports">Reports</h3>
+      <dl class="stat-list">
+        <dt>Gift reports: pending / under review</dt><dd><%= o.gift_reports.open %> / <%= o.gift_reports.reviewing %></dd>
+        <dt>Gift reports: action taken / dismissed</dt><dd><%= o.gift_reports.actioned %> / <%= o.gift_reports.dismissed %></dd>
+        <dt>Tree reports: pending / under review</dt><dd><%= o.tree_reports.open %> / <%= o.tree_reports.reviewing %></dd>
+        <dt>Tree reports: action taken / dismissed</dt><dd><%= o.tree_reports.actioned %> / <%= o.tree_reports.dismissed %></dd>
+      </dl>
+    </section>
+    <section class="card stat" aria-labelledby="st-health">
+      <h3 class="h3" id="st-health">Health</h3>
+      <dl class="stat-list">
+        <dt>Server errors, last 24 hours</dt><dd><%= o.errors_24h %></dd>
+        <dt>Database round trip now</dt><dd><%= dbMs %> ms</dd>
+        <dt>Visits to "Open your gifts"</dt><dd><%= (o.totals.reveal_visit ?? 0).toLocaleString('en') %></dd>
+        <dt>Maintenance mode</dt><dd><%= o.maintenance || envMaintenance ? 'On' : 'Off' %></dd>
+      </dl>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="days-h">
+    <h2 class="h3" id="days-h">Last 14 days (UTC)</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Daily counts, scrolls sideways on small screens">
+    <table class="admin-table admin-table--num">
+      <thead><tr><th scope="col">Day</th><th scope="col">Trees</th><th scope="col">Gifts accepted</th><th scope="col">Gifts refused</th><th scope="col">Gifts opened</th><th scope="col">Reports</th><th scope="col">Server errors</th></tr></thead>
+      <tbody>
+      <% days.forEach((d) => { const c = d.counts; %>
+        <tr>
+          <th scope="row"><%= d.day %></th>
+          <td><%= c.tree_created ?? 0 %></td>
+          <td><%= c.gift_accepted ?? 0 %></td>
+          <td><%= c.gift_rejected ?? 0 %></td>
+          <td><%= c.gift_opened ?? 0 %></td>
+          <td><%= (c.gift_report ?? 0) + (c.tree_report ?? 0) %></td>
+          <td><%= c.server_error ?? 0 %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <div class="stat-grid stat-grid--2">
+    <section class="card" aria-labelledby="recent-h">
+      <h2 class="h3" id="recent-h">Recent moderation</h2>
+      <% if (!recent.length) { %><p class="muted">Nothing yet.</p><% } else { %>
+      <ul class="activity">
+        <% recent.forEach((a) => { %><li><span><strong><%= a.admin_username %></strong>: <%= mod.actionLabel(a.action) %><% if (a.detail && a.detail.slug) { %> <span class="mono small"><%= a.detail.slug %></span><% } %></span> <span class="muted small"><%= utc(a.created_at) %></span></li><% }) %>
+      </ul>
+      <p><a class="link" href="/admin/audit">Activity log</a></p>
+      <% } %>
+    </section>
+    <section class="card" aria-labelledby="errors-h">
+      <h2 class="h3" id="errors-h">Recent server errors</h2>
+      <% if (!errors.length) { %><p class="muted">None recorded in the last 30 days.</p><% } else { %>
+      <ul class="activity">
+        <% errors.forEach((e) => { %><li><span><%= e.status %> <span class="mono small"><%= e.route %></span></span> <span class="muted small"><%= utc(e.created_at) %> · ref <span class="mono"><%= String(e.req_id).slice(0, 8) %></span></span></li><% }) %>
+      </ul>
+      <p class="small muted">Search your hosting logs for the full request id. Records hold no URL, IP address or content.</p>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('partials/foot') %>

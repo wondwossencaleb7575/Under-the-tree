@@ -700,8 +700,44 @@ fieldset.field > legend { padding: 0; margin-bottom: 8px; }
 .admin-facts dd { margin: 0; overflow-wrap: anywhere; }
 .admin-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+/* position: relative makes the scroll box the containing block of the .sr-only
+   (absolute) labels in table cells; otherwise they escape it and widen the page */
+.table-wrap { position: relative; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 .table-wrap:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+/* admin dashboard (Phase 5) */
+.admin-nav-list { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+.admin-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: var(--r-sm); color: var(--muted); text-decoration: none; font-weight: 500; }
+.admin-nav-link:hover { color: var(--snow); background: var(--surface); }
+.admin-nav-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.admin-nav-link[aria-current="page"] { color: var(--midnight); background: var(--gold); }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin: 0 0 24px; }
+.stat-grid--2 { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.stat { margin: 0; }
+.stat > .h3 { margin-top: 0; }
+.stat-list { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; margin: 0; font-size: .95rem; }
+.stat-list dt { color: var(--muted); }
+.stat-list dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--line-strong); font-size: .82rem; line-height: 1.6; white-space: nowrap; color: var(--snow); }
+.badge-warn { border-color: var(--gold); color: var(--gold); }
+.admin-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 20px; }
+.admin-filters .field { flex: 1 1 180px; min-width: 0; margin: 0; }
+/* a long option ("Someone's personal information...") must not widen the page on a phone */
+.admin-filters select.input, .admin-action select.input { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.admin-table--num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-actions { display: grid; gap: 10px; }
+.admin-action { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+.admin-action > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 8px 14px; font-weight: 500; }
+.admin-action > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.admin-action[open] > summary { border-bottom: 1px solid var(--line); }
+.admin-action > form { padding: 14px; }
+.admin-action.is-danger { border-color: rgba(255, 177, 191, .45); }
+.admin-action.is-danger > summary { color: var(--error); }
+@media (max-width: 640px) {
+  .admin-nav form.inline { margin-left: 0; }
+  .admin-facts { grid-template-columns: 1fr; gap: 2px; }
+  .admin-facts dd { margin-bottom: 10px; }
+}
 
 /* =========================================================================
    Christmas morning: opening gifts and the memory book (Phase 4)

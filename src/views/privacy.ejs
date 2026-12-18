@@ -5,7 +5,7 @@
   <p>Under the Tree is run by <%- include('partials/operator') %>. This page explains, plainly, what we keep and why.</p>
 
   <h2 class="h2">What we never ask for</h2>
-  <p>No accounts, no email addresses, no phone numbers and no legal names. We don't use analytics, advertising or tracking cookies.</p>
+  <p>No accounts, no email addresses, no phone numbers and no legal names. No advertising, no tracking cookies and no third-party analytics. We do count a few totals per day, with nothing that identifies anyone: see <a class="link" href="#counts">Counts and error records</a>.</p>
 
   <h2 class="h2">What we keep</h2>
   <h3 class="h3">When you make a tree</h3>
@@ -37,6 +37,18 @@
     <li>The reason you chose and any note you write, so our moderators can review the tree.</li>
     <li>A code made from your network address with a secret key, so the same network can't file the same report again and again. It's erased 30 days after the report. We don't tell the tree's owner who reported it.</li>
   </ul>
+  <h3 class="h3">When a tree's owner reports a gift</h3>
+  <ul>
+    <li>From Christmas Day, a tree's owner can report a gift they have opened. We keep which gift it was, the reason they chose, any note they write, and what our moderators decided (the report's status, the time, a reason and a short internal note).</li>
+    <li>While the report is pending or under review, our moderators can read that gift's message and the name on it, if it was signed. Every time they do, it is written to the moderators' log. Once the report is closed they can no longer read the message.</li>
+    <li>We don't tell the sender that their gift was reported.</li>
+  </ul>
+
+  <h3 class="h3" id="counts">Counts and error records</h3>
+  <ul>
+    <li>Daily totals, for example how many trees were made or deleted, how many gifts were placed, refused or opened, how many reports were filed, how many times the gift-opening page was visited, and how many server errors happened. Each is a date, the name of what was counted and a number. Nothing in them links back to a tree, a gift, a browser, a device or a network. They are deleted on <strong>31 March 2027</strong>.</li>
+    <li>When a page fails with a server error, a short record: the time, the kind of page (for example "a tree page", never which tree), an error code and a random reference number that we also show on the error page. They are deleted after <strong>30 days</strong>.</li>
+  </ul>
 
   <h2 class="h2">Cookies</h2>
   <p>We set one cookie, and only for tree owners. It keeps you signed in to your tree on that browser. It's strictly necessary, it's not readable by page scripts, and it isn't used for tracking. Our moderators have a separate sign-in cookie for the moderation pages.</p>
@@ -45,11 +57,11 @@
   <ul>
     <li><strong>Anyone with your tree's link</strong> sees your display name, greeting, tree design, how many gifts there are and how each box is wrapped. They never see messages, sender names or categories.</li>
     <li><strong>The tree's owner</strong> can open the gifts from midnight on 25 December in the timezone they chose, not before. They see each message, its category and the sender's name if it was signed. Anonymous gifts have no name stored at all.</li>
-    <li><strong>Us.</strong> The service holds the encryption keys so it can show gifts to their owner. We don't read messages. Our moderators can read a gift's message only while there is an open report about that gift, and every time they do, it is written to a log that can't be edited. Otherwise we would only access messages if the law required it. Moderators never learn who sent an anonymous gift, because nothing that identifies the sender is stored with it.</li>
+    <li><strong>Us.</strong> The service holds the encryption keys so it can show gifts to their owner. We don't read messages. Our moderators can read a gift's message only while the tree's owner has a report about that gift pending or under review, and every time they do, it is written to a log that can't be edited. Otherwise we would only access messages if the law required it. The moderation pages never show anything about who sent a gift: no name is stored with an anonymous gift, and the network code described above is kept only for 30 days, only for dealing with abuse.</li>
   </ul>
 
   <h2 class="h2">How long we keep it</h2>
-  <p>Everything (trees, gifts, sign-in records, reports and the moderators' log) is deleted on <strong>31 March 2027</strong>. A scheduled job runs every day and deletes each kind of record by the deadline given above. You can delete your tree and all of its gifts at any time from <a class="link" href="/my-tree">My tree</a>. That deletion takes effect immediately in the live service.</p>
+  <p>Everything (trees, gifts, sign-in records, reports, the moderators' log and the daily counts) is deleted on <strong>31 March 2027</strong>. A scheduled job runs every day and deletes each kind of record by the deadline given above. You can delete your tree and all of its gifts at any time from <a class="link" href="/my-tree">My tree</a>. That deletion takes effect immediately in the live service.</p>
   <p>We keep backup copies of the database so that gifts aren't lost if something goes wrong. Backups are kept for no more than <strong>14 days</strong> and then deleted, so something you delete can remain in a backup for up to 14 days. Messages and names stay encrypted in backups, and the encryption keys are kept separately from them. The last backups are deleted by <strong>14 April 2027</strong>.</p>
 
   <h2 class="h2">Age</h2>

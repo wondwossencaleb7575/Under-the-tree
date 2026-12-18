@@ -127,6 +127,15 @@ export function loadConfig(env = process.env) {
   if (!Number.isInteger(powBits) || powBits < 8 || powBits > 24) problems.push('POW_BITS must be 8-24');
   if (isProd && powBits < 12) problems.push('POW_BITS must be at least 12 in production');
 
+  // Maintenance mode from the environment, for when the database itself is
+  // unavailable or being migrated. Admins can also switch it on in the dashboard.
+  const maintenanceRaw = (env.MAINTENANCE_MODE ?? '').trim().toLowerCase();
+  if (!['', '0', '1', 'true', 'false', 'on', 'off'].includes(maintenanceRaw)) problems.push('MAINTENANCE_MODE must be on or off');
+  const maintenanceMode = ['1', 'true', 'on'].includes(maintenanceRaw);
+  // How long each instance trusts its copy of the dashboard's maintenance switch.
+  const maintenanceCacheMs = Number(env.MAINTENANCE_CACHE_MS ?? 10_000);
+  if (!Number.isInteger(maintenanceCacheMs) || maintenanceCacheMs < 0 || maintenanceCacheMs > 60_000) problems.push('MAINTENANCE_CACHE_MS must be 0-60000');
+
   if (problems.length) throw new ConfigError(problems);
 
   return Object.freeze({
@@ -151,6 +160,8 @@ export function loadConfig(env = process.env) {
     logLevel: env.LOG_LEVEL ?? 'info',
     cronSecret: cronSecret || null,
     powBits,
+    maintenanceMode,
+    maintenanceCacheMs,
   });
 }
 

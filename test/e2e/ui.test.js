@@ -410,15 +410,92 @@ test('moderator sign-in and console render without console errors, on a phone to
   await page.waitForTimeout(600);
   await page.click('button:has-text("Sign in")');
   await page.waitForLoadState();
-  assert.match(await page.textContent('h1'), /Moderation queue/);
+  assert.match(await page.textContent('h1'), /Overview/);
   const cookie = (await ctx.cookies()).find((c) => c.name === 'utt_admin');
   assert.equal(cookie.httpOnly, true);
   assert.equal(cookie.sameSite, 'Strict');
-  await page.click('a:has-text("Audit log")');
+  await page.click('a:has-text("Activity log")');
   await page.waitForLoadState();
-  assert.match(await page.textContent('table'), /login/);
+  assert.match(await page.textContent('table'), /Signed in/);
   const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(sw <= iw + 1, `admin audit scroll ${sw} > ${iw}`);
   assert.deepEqual(problems, []);
   await ctx.close();
+});
+
+test('admin dashboard (Phase 5): every page on a phone and a desktop, keyboard-only actions, no console errors', async () => {
+  const { makeAdmin, currentCode } = await import('../helpers/admin.js');
+  const mod = await makeAdmin(t, `dash.${randomBytes(3).toString('hex')}`);
+  const target = await createTree(t, client(t.base), { display_name: 'Keyboard Target' });
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    await t.db.su.query('UPDATE utt.admins SET totp_last_step = 0 WHERE id = $1', [mod.id]);
+    const { ctx, page, problems } = await newPage({ viewport });
+    await page.goto(`${t.base}/admin`);
+    await page.fill('#username', mod.username);
+    await page.fill('#password', mod.password);
+    await page.fill('#code', currentCode(mod));
+    await page.waitForTimeout(600);
+    await page.click('button:has-text("Sign in")');
+    await page.waitForLoadState();
+    assert.match(await page.textContent('h1'), /Overview/);
+    for (const [link, heading] of [['Trees', /Trees/], ['Reports', /Reports/], ['Activity log', /Activity log/], ['Settings', /Settings/], ['Overview', /Overview/]]) {
+      await page.click(`.admin-nav-link:has-text("${link}")`);
+      await page.waitForLoadState();
+      assert.match(await page.textContent('h1'), heading);
+      assert.equal(await page.getAttribute(`.admin-nav-link:has-text("${link}")`, 'aria-current'), 'page');
+      // only the scrollable table region may be wider than a phone
+      const [sw, iw, culprits] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth,
+        [...document.querySelectorAll('body *')].filter((e) => !e.closest('.table-wrap') && e.getBoundingClientRect().right > innerWidth + 1)
+          .slice(0, 4).map((e) => `${e.tagName}.${e.className} "${(e.textContent || '').trim().slice(0, 40)}"`)]);
+      assert.ok(sw <= iw + 1, `${link} at ${viewport.width}px: page scrolls sideways (${sw} > ${iw}): ${culprits.join(' | ')}`);
+    }
+    // a moderation action with the keyboard only: open, choose a reason, submit
+    await page.goto(`${t.base}/admin/trees/${target.slug}`);
+    page.on('dialog', (d) => d.accept()); // the destructive-action confirm
+    const paused = await page.$('summary:has-text("Allow new gifts again")');
+    const label = paused ? 'Allow new gifts again' : 'Pause new gifts (moderators)';
+    await page.focus(`summary:has-text("${label}")`);
+    await page.keyboard.press('Enter');
+    const details = page.locator(`details:has(summary:has-text("${label}"))`);
+    assert.equal(await details.evaluate((d) => d.open), true, 'Enter opens the action');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => document.activeElement?.tagName);
+    assert.ok(['SELECT', 'TEXTAREA', 'BUTTON'].includes(focused), `focus moves into the form (${focused})`);
+    await details.locator('select[name="reason"]').selectOption({ index: 1 });
+    await details.locator('button[type="submit"]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForLoadState();
+    assert.match(await page.textContent('[role="status"]'), /paused|allowed again/i);
+    assert.deepEqual(problems, [], `console errors at ${viewport.width}px`);
+    await ctx.close();
+  }
+});
+
+test('maintenance page: readable on a phone, says gifts are safe, links to help', async () => {
+  await t.db.su.query("UPDATE utt.settings SET maintenance = true, maintenance_message = NULL, updated_at = now()");
+  const { ctx, page, problems } = await newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    // the gate caches the switch for up to 10 seconds per instance
+    let res;
+    // a fresh URL each time: the home page is publicly cacheable for 60 s, so the
+    // browser (or a CDN) can keep showing a copy fetched before maintenance began
+    for (let i = 0; i < 25; i++) {
+      res = await page.goto(`${t.base}/?m=${i}`);
+      if (res.status() === 503) break;
+      await page.waitForTimeout(500);
+    }
+    assert.equal(res.status(), 503);
+    assert.match(await page.textContent('h1'), /Back very soon/);
+    assert.match(await page.textContent('main'), /safe and still sealed/);
+    await page.click('a:has-text("Help")');
+    await page.waitForLoadState();
+    assert.match(await page.textContent('h1'), /Help/);
+    const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(sw <= iw + 1);
+    assert.deepEqual(problems.filter((p) => !/503/.test(p)), []);
+  } finally {
+    await t.db.su.query('UPDATE utt.settings SET maintenance = false, updated_at = now()');
+    await ctx.close();
+  }
 });

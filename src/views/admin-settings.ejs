@@ -1,0 +1,39 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
+<div class="narrow admin">
+  <%- include('partials/admin-nav', { an: { admin, formToken, section } }) %>
+  <h1 class="h1">Settings</h1>
+  <% if (notice) { %><p class="alert alert-ok" role="status"><%= notice %></p><% } %>
+  <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+
+  <section class="card" aria-labelledby="maint-h">
+    <h2 class="h3" id="maint-h">Maintenance mode</h2>
+    <p>Status: <strong><%= state.maintenance || envMaintenance ? 'On' : 'Off' %></strong><% if (envMaintenance) { %> (switched on by the <span class="mono">MAINTENANCE_MODE</span> setting on the server: change it there and redeploy to switch it off)<% } %></p>
+    <p class="small muted">While it is on, visitors and tree owners see a short "back very soon" page, and the database refuses new trees and gifts. Gifts already placed stay sealed and safe; nothing opens early. This dashboard, the privacy, terms, safety and help pages, the health check and the daily purge keep working. Each server copy may take up to 10 seconds to notice a change.</p>
+    <% if (state.maintenance) { %>
+    <% if (state.message) { %><p>Message shown: “<%= state.message %>”</p><% } %>
+    <form class="form" method="post" action="/admin/settings/maintenance" data-once>
+      <input type="hidden" name="form_token" value="<%= formToken %>">
+      <input type="hidden" name="maintenance" value="off">
+      <button class="btn btn-gold" type="submit">Turn maintenance mode off</button>
+    </form>
+    <% } else { %>
+    <form class="form" method="post" action="/admin/settings/maintenance" data-once>
+      <input type="hidden" name="form_token" value="<%= formToken %>">
+      <input type="hidden" name="maintenance" value="on">
+      <div class="field">
+        <label class="label" for="message">Message for visitors <span class="muted">(optional, one line, up to 200 characters)</span></label>
+        <input class="input" id="message" name="message" type="text" maxlength="200" placeholder="Under the Tree is having a little maintenance…">
+      </div>
+      <label class="check"><input type="checkbox" name="confirm" value="yes" required data-msg="Please tick to confirm."> <span>I understand this stops new trees and gifts for everyone until I turn it off.</span></label>
+      <button class="btn btn-danger" type="submit">Turn maintenance mode on</button>
+    </form>
+    <% } %>
+  </section>
+
+  <section class="card" aria-labelledby="ops-h">
+    <h2 class="h3" id="ops-h">Operator details</h2>
+    <p><%= operatorSet ? 'The operator name and contact email are set: the legal and help pages show them.' : 'The operator name and contact email are NOT set. The legal and help pages say they will be published before launch. Set OPERATOR_NAME and CONTACT_EMAIL on the server: production refuses to start without them.' %></p>
+    <p class="small muted">Moderator accounts are created and disabled only from the command line (<span class="mono">npm run admin</span>), by someone with the database owner's credentials. Backups are configured with the database provider; see docs/phase-4/02-BACKUP-AND-RECOVERY.md.</p>
+  </section>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,52 @@
+<%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
+<div class="narrow admin">
+  <%- include('partials/admin-nav', { an: { admin, formToken, section } }) %>
+  <h1 class="h1">Reports</h1>
+  <form class="form card admin-filters" method="get" action="/admin/reports">
+    <% const kindLabels = { all: 'Trees and gifts', tree: 'Trees', gift: 'Gifts' }; %>
+    <% const statusLabels = { active: 'Active (pending or under review)', open: 'Pending', reviewing: 'Under review', actioned: 'Action taken', dismissed: 'Dismissed', closed: 'Closed (action taken or dismissed)', all: 'All' }; %>
+    <div class="field">
+      <label class="label" for="kind">About</label>
+      <select class="input" id="kind" name="kind"><% kinds.forEach((k) => { %><option value="<%= k %>"<%= k === kind ? ' selected' : '' %>><%= kindLabels[k] %></option><% }) %></select>
+    </div>
+    <div class="field">
+      <label class="label" for="status">Status</label>
+      <select class="input" id="status" name="status"><% statuses.forEach((s) => { %><option value="<%= s %>"<%= s === status ? ' selected' : '' %>><%= statusLabels[s] %></option><% }) %></select>
+    </div>
+    <div class="field">
+      <label class="label" for="reason">Category</label>
+      <select class="input" id="reason" name="reason">
+        <option value="all">All categories</option>
+        <% reasons.report.forEach((rs) => { %><option value="<%= rs.value %>"<%= rs.value === reason ? ' selected' : '' %>><%= rs.label %></option><% }) %>
+      </select>
+    </div>
+    <button class="btn btn-gold" type="submit">Show</button>
+  </form>
+
+  <% if (!reports.length) { %>
+  <p class="card muted"><%= status === 'active' && kind === 'all' && reason === 'all' ? 'No active reports. 🎄' : 'No reports match these filters.' %></p>
+  <% } else { %>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Reports, scrolls sideways on small screens">
+  <table class="admin-table">
+    <caption class="sr-only">Reports: active ones first, oldest first; then closed ones, newest first. Page <%= page %>.</caption>
+    <thead><tr><th scope="col">About</th><th scope="col">Tree</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Reported</th><th scope="col">Closed</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+    <tbody>
+    <% reports.forEach((rp) => { const active = rp.status === 'open' || rp.status === 'reviewing'; %>
+      <tr>
+        <td><%= rp.kind === 'tree' ? 'Tree' : 'Gift' %><% if (rp.kind === 'gift' && rp.gift_status === 'removed_by_admin') { %><br><span class="small muted">gift removed</span><% } %></td>
+        <td><%= rp.tree_name %><br><span class="mono small muted"><%= rp.tree_slug %></span></td>
+        <td><%= mod.reasonLabel(rp.reason) %><% if (rp.note) { %><br><span class="small muted">“<%= rp.note.length > 80 ? rp.note.slice(0, 80) + '…' : rp.note %>”</span><% } %></td>
+        <td><span class="badge<%= active ? ' badge-warn' : '' %>"><%= mod.statusLabel(rp.status) %></span></td>
+        <td><%= utc(rp.created_at) %></td>
+        <td><%= rp.resolved_at ? utc(rp.resolved_at) : '–' %><% if (rp.resolved_by) { %><br><span class="small muted">by <%= rp.resolved_by %><%= rp.resolution_reason ? ': ' + mod.reasonLabel(rp.resolution_reason) : '' %></span><% } %></td>
+        <td><a class="link" href="<%= rp.kind === 'tree' ? `/admin/trees/${rp.tree_slug}` : `/admin/gift-reports/${rp.id}` %>"><%= active ? 'Review' : 'History' %><span class="sr-only"> of the <%= rp.kind %> report about <%= rp.tree_name %></span></a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <% } %>
+  <%- include('partials/admin-pager', { pg: { page, hasNext, path: '/admin/reports', query } }) %>
+  <p class="small muted">Visitors report trees (their name and greeting are public). Only a tree's owner can report a gift, after opening it on Christmas Day: before then nobody can read it. A gift's message is shown only on its review page while the report is active, and every view is logged.</p>
+</div>
+<%- include('partials/foot') %>

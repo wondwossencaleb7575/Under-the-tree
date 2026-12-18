@@ -1,0 +1,9 @@
+<%# Previous / next links that keep the current filters. pg: { page, hasNext, path, query } %>
+<% if (pg.page > 1 || pg.hasNext) { %>
+<nav class="pager" aria-label="Pages">
+  <% const qs = (n) => new URLSearchParams({ ...Object.fromEntries(Object.entries(pg.query).filter(([, v]) => v !== '' && v !== null && v !== undefined)), page: String(n) }).toString(); %>
+  <% if (pg.page > 1) { %><a class="btn btn-ghost btn-sm" href="<%= pg.path %>?<%= qs(pg.page - 1) %>" rel="prev">Previous</a><% } %>
+  <span class="muted small">Page <%= pg.page %></span>
+  <% if (pg.hasNext) { %><a class="btn btn-ghost btn-sm" href="<%= pg.path %>?<%= qs(pg.page + 1) %>" rel="next">Next</a><% } %>
+</nav>
+<% } %>

@@ -8,7 +8,7 @@
     </header>
     <div class="tree-panel">
       <p class="gift-count" data-gift-count><span class="gift-count-num"><%= tree.gift_count.toLocaleString('en-US') %></span> <%= timing.revealed ? (tree.gift_count === 1 ? 'gift' : 'gifts') : (tree.gift_count === 1 ? 'sealed gift' : 'sealed gifts') %> under the tree</p>
-      <% if (!timing.revealed && tree.gifts_paused) { %>
+      <% if (!timing.revealed && (tree.gifts_paused || tree.paused_by_moderators)) { %>
         <p class="small muted">New gifts are paused for now.</p>
       <% } %>
       <% if (timing.revealed) { %>

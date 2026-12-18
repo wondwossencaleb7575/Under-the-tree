@@ -1,0 +1,41 @@
+<%- include('partials/head', { bodyClass: 'page-doc' }) %>
+<article class="doc">
+  <h1 class="h1">Help</h1>
+  <p>Short answers to the questions people ask most. For anything else, see <a class="link" href="#contact">Contact</a>.</p>
+
+  <h2 class="h2">Making a tree</h2>
+  <h3 class="h3">Do I need an account?</h3>
+  <p>No. <a class="link" href="/create">Make a tree</a>, then share its link. This browser stays signed in to your tree, and you get a recovery key for any other browser.</p>
+  <h3 class="h3">When can I open my gifts?</h3>
+  <p>From midnight on 25 December 2026 in the timezone you chose for your tree. Not before: our server checks the time, not your device.</p>
+  <h3 class="h3">I lost my recovery key</h3>
+  <p>If this browser is still signed in, open <a class="link" href="/my-tree">My tree</a> and make a new recovery key. If no browser is signed in and the key is lost, we can't get your tree back for you: we only keep a one-way fingerprint of the key, never the key itself. That protects your gifts from anyone pretending to be you, us included.</p>
+  <h3 class="h3">Can I stop new gifts?</h3>
+  <p>Yes. On <a class="link" href="/my-tree">My tree</a>, pause new gifts at any time and resume later. Gifts already under the tree stay sealed and safe.</p>
+  <h3 class="h3">How do I delete my tree?</h3>
+  <p>On <a class="link" href="/my-tree">My tree</a>, choose delete. It removes the tree and every gift under it straight away, and can't be undone. Everything else is deleted on 31 March 2027.</p>
+
+  <h2 class="h2">Leaving a gift</h2>
+  <h3 class="h3">Can I change or take back a gift?</h3>
+  <p>No. Once placed, a gift can't be edited or taken back, so read it through before you press Place Gift.</p>
+  <h3 class="h3">Is "Send anonymously" really anonymous?</h3>
+  <p>No name is stored with an anonymous gift, and the tree's owner never sees one. But it isn't untraceable: for 30 days we keep a code made from your network address, only to deal with abuse, and your words themselves may give you away. The <a class="link" href="/privacy">Privacy Policy</a> has the details.</p>
+  <h3 class="h3">It says the tree isn't accepting gifts</h3>
+  <p>The owner may have paused new gifts, our moderators may have paused them, or it is already Christmas Day in the owner's timezone. Please try again later, or ask the owner.</p>
+
+  <h2 class="h2">Reports and safety</h2>
+  <h3 class="h3">How do I report something?</h3>
+  <p>Anyone can use <strong>Report this tree</strong> at the bottom of a tree's page. A tree's owner can report a gift after opening it. The <a class="link" href="/safety">Safety</a> page explains what happens after a report.</p>
+  <h3 class="h3">Who can read my gifts?</h3>
+  <p>Only the tree's owner, from Christmas Day. If the owner reports a gift, our moderators can read that one gift while they review it, and each time they do, it is logged.</p>
+  <h3 class="h3">The site says it is having maintenance</h3>
+  <p>We sometimes pause the site briefly to keep it running well. Every gift stays safe and sealed while we do, and nothing opens early. Please try again in a few minutes.</p>
+
+  <h2 class="h2">Who can use it</h2>
+  <p>Under the Tree is for people aged 13 and over. See the <a class="link" href="/terms">Terms of Service</a>.</p>
+
+  <h2 class="h2" id="contact">Contact</h2>
+  <p>Under the Tree is run by <%- include('partials/operator') %>. Please include the tree's link if your question is about a tree. Never send anyone's recovery key: we will never ask for it.</p>
+  <p>If you or someone else is in danger, contact your local emergency services straight away.</p>
+</article>
+<%- include('partials/foot') %>

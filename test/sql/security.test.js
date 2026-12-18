@@ -236,8 +236,8 @@ describe('database rules (migration 0002, as utt_app)', () => {
         assert.equal((await sel('SELECT * FROM utt.admin_session($1)', [tok])).length, 0);
         assert.equal((await sel('SELECT * FROM utt.admin_queue($1)', [tok])).length, 0);
         assert.equal((await sel('SELECT * FROM utt.admin_reported_gift($1,$2)', [tok, reportId])).length, 0);
-        assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'suspend',NULL) AS r", [tok, tree.slug])).r, null);
-        assert.equal((await one("SELECT utt.admin_gift_action($1,$2,'remove') AS r", [tok, reportId])).r, null);
+        assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'suspend',NULL,'spam',NULL) AS r", [tok, tree.slug])).r, null);
+        assert.equal((await one("SELECT utt.admin_gift_action($1,$2,'remove','spam',NULL) AS r", [tok, reportId])).r, null);
         assert.equal((await sel('SELECT * FROM utt.admin_audit_recent($1, 10)', [tok])).length, 0);
       }
       assert.equal((await db.su.query("SELECT status FROM utt.trees WHERE id = $1", [tree.id])).rows[0].status, 'active');
@@ -265,11 +265,11 @@ describe('database rules (migration 0002, as utt_app)', () => {
     });
 
     test('remove / restore / dismiss a reported gift; actions are audited and the owner sees a removal event', async () => {
-      assert.equal((await one("SELECT utt.admin_gift_action($1,$2,'remove') AS r", [sessionA, reportId])).r, 'removed_by_admin');
+      assert.equal((await one("SELECT utt.admin_gift_action($1,$2,'remove','harassment',NULL) AS r", [sessionA, reportId])).r, 'removed_by_admin');
       assert.equal((await db.su.query('SELECT status FROM utt.gifts WHERE id = $1', [giftId])).rows[0].status, 'removed_by_admin');
       assert.equal((await sel('SELECT * FROM utt.admin_reported_gift($1,$2)', [sessionA, reportId])).length, 0, 'report closed: no more reading');
-      assert.equal((await one("SELECT utt.admin_gift_action($1,$2,'remove') AS r", [sessionA, reportId])).r, null, 'already removed');
-      assert.equal((await one("SELECT utt.admin_gift_action($1,$2,'restore') AS r", [sessionA, reportId])).r, 'ok');
+      assert.equal((await one("SELECT utt.admin_gift_action($1,$2,'remove','harassment',NULL) AS r", [sessionA, reportId])).r, null, 'already removed');
+      assert.equal((await one("SELECT utt.admin_gift_action($1,$2,'restore','mistake',NULL) AS r", [sessionA, reportId])).r, 'ok');
       const actions = (await db.su.query('SELECT action, target_id FROM utt.admin_audit_log WHERE admin_id = $1 ORDER BY id', [adminId])).rows.map((r) => r.action);
       assert.ok(actions.includes('gift_removed') && actions.includes('gift_restored'));
       assert.ok((await sel('SELECT event FROM utt.owner_events($1, 20)', [tree.token])).some((e) => e.event === 'gift_removed'));
@@ -278,15 +278,15 @@ describe('database rules (migration 0002, as utt_app)', () => {
     test('suspend closes the tree and its reports; delete needs the slug typed again; all audited', async () => {
       assert.ok(await newGift(app, west.id), 'still accepting before its own midnight');
       await app.query("SELECT utt.report_tree($1, 'spam', NULL, $2)", [west.slug, randomBytes(32)]);
-      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'suspend',NULL) AS r", [sessionA, west.slug])).r, 'suspended');
+      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'suspend',NULL,'spam',NULL) AS r", [sessionA, west.slug])).r, 'suspended');
       await expectPgError(newGift(app, west.id), '55000', 'utt:not_accepting');
       assert.equal((await db.su.query("SELECT count(*)::int AS n FROM utt.tree_reports WHERE tree_id = $1 AND status = 'open'", [west.id])).rows[0].n, 0);
       assert.ok((await sel('SELECT event FROM utt.owner_events($1, 20)', [west.token])).some((e) => e.event === 'suspended'), 'the owner is told');
-      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'unsuspend',NULL) AS r", [sessionA, west.slug])).r, 'active');
+      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'unsuspend',NULL,'resolved',NULL) AS r", [sessionA, west.slug])).r, 'active');
       assert.ok(await newGift(app, west.id));
-      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'delete','wrong') AS r", [sessionA, tree.slug])).r, null);
-      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'delete',NULL) AS r", [sessionA, tree.slug])).r, null);
-      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'delete',$2) AS r", [sessionA, tree.slug])).r, 'deleted');
+      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'delete','wrong','hate',NULL) AS r", [sessionA, tree.slug])).r, null);
+      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'delete',NULL,'hate',NULL) AS r", [sessionA, tree.slug])).r, null);
+      assert.equal((await one("SELECT utt.admin_tree_action($1,$2,'delete',$2,'hate',NULL) AS r", [sessionA, tree.slug])).r, 'deleted');
       assert.equal((await db.su.query('SELECT count(*)::int AS n FROM utt.trees WHERE id = $1', [tree.id])).rows[0].n, 0);
       const westAudit = (await db.su.query('SELECT action FROM utt.admin_audit_log WHERE target_id = $1 ORDER BY id', [west.id])).rows;
       assert.deepEqual(westAudit.map((a) => a.action), ['tree_suspended', 'tree_unsuspended']);

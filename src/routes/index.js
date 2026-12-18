@@ -9,7 +9,7 @@ import { publicTreeRoutes } from './public-tree.js';
 import { reportRoutes } from './reports.js';
 import { revealRoutes } from './reveal.js';
 
-/** @param {{ config: any, store: import('../db/store.js').Store }} deps */
+/** @param {{ config: any, store: import('../db/store.js').Store, onMaintenanceChange?: () => void }} deps */
 export function createRoutes(deps) {
   const r = Router();
   r.use(pageRoutes(deps));

@@ -22,10 +22,10 @@ export function pageRoutes({ store }) {
     });
   });
 
-  for (const page of ['privacy', 'terms', 'safety']) {
+  for (const page of ['privacy', 'terms', 'safety', 'help']) {
     r.get(`/${page}`, (_req, res) => {
       res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
-      res.render(page, { title: { privacy: 'Privacy Policy', terms: 'Terms of Service', safety: 'Safety' }[page] });
+      res.render(page, { title: { privacy: 'Privacy Policy', terms: 'Terms of Service', safety: 'Safety', help: 'Help and contact' }[page] });
     });
   }
 

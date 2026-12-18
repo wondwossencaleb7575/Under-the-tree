@@ -1,23 +1,44 @@
 <%- include('partials/head', { bodyClass: 'page-simple page-admin' }) %>
 <div class="narrow admin">
-  <%- include('partials/admin-nav', { an: { admin, formToken } }) %>
-  <h1 class="h1">Audit log</h1>
-  <p class="small muted">Append-only. The database refuses edits and deletions; entries are removed only by the scheduled purge on 31 March 2027.</p>
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens">
+  <%- include('partials/admin-nav', { an: { admin, formToken, section } }) %>
+  <h1 class="h1">Activity log</h1>
+  <p class="small muted">Every sign-in and every moderation action, newest first. Append-only: the database refuses edits and deletions. Entries are removed only by the scheduled purge on 31 March 2027.</p>
+  <form class="form card admin-filters" method="get" action="/admin/audit">
+    <div class="field">
+      <label class="label" for="action">Show</label>
+      <select class="input" id="action" name="action">
+        <option value="">All activity</option>
+        <% actions.forEach((a) => { %><option value="<%= a %>"<%= a === action ? ' selected' : '' %>><%= mod.actionLabel(a) %></option><% }) %>
+      </select>
+    </div>
+    <button class="btn btn-gold" type="submit">Show</button>
+  </form>
+  <% if (!rows.length) { %>
+  <p class="card muted">Nothing to show.</p>
+  <% } else { %>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Activity, scrolls sideways on small screens">
   <table class="admin-table">
-    <thead><tr><th scope="col">When (UTC)</th><th scope="col">Moderator</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Detail</th></tr></thead>
+    <caption class="sr-only">Activity, newest first</caption>
+    <thead><tr><th scope="col">When</th><th scope="col">Moderator</th><th scope="col">Action</th><th scope="col">About</th><th scope="col">Reason and note</th></tr></thead>
     <tbody>
-    <% rows.forEach((a) => { %>
+    <% rows.forEach((a) => { const d = a.detail || {}; %>
       <tr>
-        <td><%= a.created_at.toISOString().slice(0, 19).replace('T', ' ') %></td>
+        <td><%= utc(a.created_at) %></td>
         <td><%= a.admin_username %></td>
-        <td><%= a.action %></td>
-        <td><%= a.target_type %> <span class="mono small"><%= a.target_id ? String(a.target_id).slice(0, 8) : '' %></span></td>
-        <td class="mono small"><%= JSON.stringify(a.detail) %></td>
+        <td><%= mod.actionLabel(a.action) %></td>
+        <td><% if (d.slug) { %><% if (a.action === 'tree_deleted') { %><span class="mono small"><%= d.slug %></span> (deleted<%= d.gifts !== undefined ? `, ${d.gifts} gifts` : '' %>)<% } else { %><a class="link mono small" href="/admin/trees/<%= d.slug %>"><%= d.slug %></a><% } %><% } else if (d.report) { %><a class="link small" href="/admin/gift-reports/<%= d.report %>">gift report</a><% } else if (a.target_type === 'gift_report' && a.target_id) { %><a class="link small" href="/admin/gift-reports/<%= a.target_id %>">gift report</a><% } else if (a.target_type === 'settings') { %>Settings<% if (d.message) { %>: “<%= d.message %>”<% } %><% } else { %><span class="muted small"><%= a.target_type || '' %></span><% } %></td>
+        <td><%= d.reason ? mod.reasonLabel(d.reason) : '' %><% if (d.note) { %><br><span class="small">Note: <%= d.note %></span><% } %></td>
       </tr>
     <% }) %>
     </tbody>
   </table>
   </div>
+  <% } %>
+  <% if (!isFirstPage || nextBefore) { %>
+  <nav class="pager" aria-label="Pages">
+    <% if (!isFirstPage) { %><a class="btn btn-ghost btn-sm" href="/admin/audit<%= action ? `?action=${encodeURIComponent(action)}` : '' %>">Newest</a><% } %>
+    <% if (nextBefore) { %><a class="btn btn-ghost btn-sm" href="/admin/audit?<%= new URLSearchParams({ ...(action ? { action } : {}), before: nextBefore }).toString() %>" rel="next">Older</a><% } %>
+  </nav>
+  <% } %>
 </div>
 <%- include('partials/foot') %>

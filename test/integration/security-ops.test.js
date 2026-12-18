@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { readdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
 import { runMigrations } from '../../src/db/migrations.js';
@@ -160,11 +161,14 @@ test('P3-11: two migration runs at once apply each migration exactly once', asyn
   try {
     await a.connect();
     await b.connect();
+    // every migration file in the repository (0001 to 0004 in Phase 5)
+    const versions = readdirSync(new URL('../../db/migrations/', import.meta.url)).filter((f) => /^\d{4}_.+\.sql$/.test(f)).map((f) => f.slice(0, 4)).sort();
+    assert.ok(versions.length >= 4);
     const [ra, rb] = await Promise.all([runMigrations(a), runMigrations(b)]);
-    assert.equal(ra.length + rb.length, 3, 'each file applied once in total');
+    assert.equal(ra.length + rb.length, versions.length, 'each file applied once in total');
     assert.ok(ra.length === 0 || rb.length === 0, 'one runner did the work, the other found nothing pending');
     const { rows } = await a.query('SELECT version FROM utt_migrations.applied ORDER BY version');
-    assert.deepEqual(rows.map((r) => r.version), ['0001', '0002', '0003']);
+    assert.deepEqual(rows.map((r) => r.version), versions);
   } finally {
     await a.end().catch(() => {});
     await b.end().catch(() => {});

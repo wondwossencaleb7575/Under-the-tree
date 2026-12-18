@@ -94,6 +94,8 @@ export function revealRoutes({ config, store }) {
     const pages = Math.max(1, Math.ceil(ctx.gate.total / BOXES_PER_PAGE));
     if (page > pages) throw notFound();
     const boxes = await store.ownerGiftBoxes(ctx.owner.tokenHash, BOXES_PER_PAGE, (page - 1) * BOXES_PER_PAGE);
+    // today's aggregate count of visits to the opening page (no tree or owner recorded)
+    if (page === 1) await store.countEvent('reveal_visit').catch(() => {});
     privatePage(res);
     res.render('open', {
       title: 'Open your gifts',
