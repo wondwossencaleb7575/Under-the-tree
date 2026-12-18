@@ -336,4 +336,19 @@ describe('support pages with an operator configured, and the environment switch'
     assert.match(st.text, /MAINTENANCE_MODE/);
     assert.match(st.text, /operator name and contact email are set/);
   });
+
+  test('legal and help pages name the operator in plain sentences, with no placeholder left', async () => {
+    for (const p of ['/privacy', '/terms', '/safety', '/help']) {
+      const r = await client(t.base).get(p);
+      assert.equal(r.status, 200, p);
+      const text = r.text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+      assert.match(text, /Example Operator/, p);
+      assert.match(r.text, /href="mailto:help@example\.org"/, p);
+      assert.doesNotMatch(text, /will be published here before launch/, p);
+      assert.doesNotMatch(text, /contact Example Operator, who you can contact/, `${p}: "contact X, who you can contact"`);
+    }
+    const privacy = (await client(t.base).get('/privacy')).text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    assert.match(privacy, /run by Example Operator, who you can contact at help@example\.org\./);
+    assert.match(privacy, /contact Example Operator at help@example\.org\./);
+  });
 });

@@ -168,7 +168,7 @@ Everything is in [03-PRODUCTION-RUNBOOK.md](03-PRODUCTION-RUNBOOK.md).
 - scripts: `npm run secrets`, `npm run migrate` (with `--dry-run`), `npm run check-prod-db`, `npm run admin`, `npm run purge`.
 
 **Required actions, all by or with approval of the project owner:**
-1. Provide `OPERATOR_NAME` and `CONTACT_EMAIL` (D12).
+1. ~~Provide `OPERATOR_NAME` and `CONTACT_EMAIL` (D12).~~ **Decided 18 Dec:** Eagle Labs, eaglelabs7575@gmail.com. Set them in Vercel at deployment.
 2. Choose the domain. `APP_ORIGIN` must be final before the first tree, because share links and QR codes contain it.
 3. ~~Approve pushing the work branches so CI can run.~~ **Done 18 Dec:** both pushed, and CI on `phase-6-launch` is green in all three browsers. Deploy from `phase-6-launch`.
 4. Create the Supabase project. Check its PostgreSQL version and backup retention.
@@ -184,11 +184,11 @@ Everything is in [03-PRODUCTION-RUNBOOK.md](03-PRODUCTION-RUNBOOK.md).
 
 | ID | Severity | Issue | Blocker? | Resolves it |
 |---|---|---|---|---|
-| C1 | **Critical** | Operator name and contact email (D12) not provided. Production refuses to start; the legal pages show a placeholder. | **Blocker** | Owner provides them |
+| C1 | **Critical**, partly resolved | Operator name and contact email (D12). **Decided 18 Dec:** Eagle Labs, eaglelabs7575@gmail.com; the pages render them correctly (tested). Production still refuses to start until they are entered in Vercel. | **Blocker** until set | Set in Vercel at deployment |
 | C2 | ~~Critical~~ **Resolved** | The core journey had never passed in WebKit. After the approved push, CI passes in all three browsers (run 50225214412). | Resolved | Done |
 | C3 | **Critical** | No production database, so backups are not configured and no restore has been tested. The privacy policy promises 14-day backups. | **Blocker** | Runbook Steps 2, 3 and 7 |
 | H1 | High | No domain. `APP_ORIGIN` can't change after trees are shared without breaking their links. | **Blocker** | Owner chooses; DNS with approval |
-| H2 | High | No legal review: which law applies (Ethiopia's 2024 data protection law, GDPR for EU/UK users), age 13 vs 14–16 consent ages, a procedure for law-enforcement requests and for reporting the most serious illegal content | Not a code blocker; **owner decision** | Legal advice |
+| H2 | High | No legal review: which law applies (Ethiopia's 2024 data protection law, GDPR for EU/UK users), age 13 vs 14–16 consent ages, a procedure for law-enforcement requests and for reporting the most serious illegal content. Also: whether "Eagle Labs" is a registered business; if it is not, a lawyer may advise naming the responsible person on the privacy page | Not a code blocker; **owner decision** | Legal advice |
 | M1 | Medium | No automatic alerting; errors appear only on the dashboard | No | Owner watches the dashboard daily; optional alerting later |
 | M2 | Medium | Supabase PostgreSQL major version may not be 16 (untested) | Check before migrating | Run `npm test` on that version |
 | M3 | Medium | Transaction pooler and the per-connection `statement_timeout`: unverified | Check after migrating | Runbook Step 3 |
@@ -249,7 +249,7 @@ Then:
 
 **Why not 1 or 2.** Option 2 requires that "no critical blockers remain". Two critical blockers and one high blocker remain:
 
-1. **The app can't run in production yet.** Without the operator name and contact (C1), production refuses to start, by design: the privacy and terms pages would name nobody.
+1. **The app can't run in production yet.** The operator was chosen on 18 Dec (Eagle Labs), but it only counts once it is set in the production environment (C1).
 2. **There is no production database, so no backup exists or has been restored** (C3). The privacy policy already promises one.
 3. **There is no domain** (H1). Share links contain it, so it must be final before the first tree.
 
@@ -263,7 +263,7 @@ The third critical item found in this phase, Safari (C2), is **resolved**. CI is
 - no earlier control weakened.
 
 **What would change the verdict.** No new application code is needed. It would move to **READY FOR DEPLOYMENT APPROVAL** once these are done:
-1. the owner provides the operator name, contact email and domain;
+1. the owner provides the domain, and the Eagle Labs operator details are set in Vercel;
 2. after an approved deployment, the backup and restore drill passes.
 
 Before announcing, it would still carry the High and Medium items above as **documented limitations**. The most important are the legal review and naming who watches reports.

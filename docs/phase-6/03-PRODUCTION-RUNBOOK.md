@@ -48,8 +48,8 @@ Set in the Vercel project, **Production** scope only. Generate the secrets with 
 | `MESSAGE_KEY_CURRENT` | yes | `1` | |
 | `CLIENT_IP_HEADER` | yes | `x-real-ip` | the header Vercel sets |
 | `CRON_SECRET` | yes | from `npm run secrets` | Vercel Cron sends it as a bearer token to `/cron/purge` |
-| `OPERATOR_NAME` | yes | **not yet provided (D12)** | shown on the privacy, terms, safety and help pages |
-| `CONTACT_EMAIL` | yes | **not yet provided (D12)** | as above |
+| `OPERATOR_NAME` | yes | `Eagle Labs` (decided 18 Dec, D12) | shown on the privacy, terms, safety and help pages and in the footer |
+| `CONTACT_EMAIL` | yes | `eaglelabs7575@gmail.com` (decided 18 Dec, D12) | shown as a mailto link on the same pages; public, so it will receive mail from strangers |
 | `POW_BITS` | no | `15` (default) | 12–24 in production |
 | `FORM_MIN_AGE_MS` | no | `3000` (default) | |
 | `MAINTENANCE_MODE` | no | `off` | `on` = maintenance page for everyone |
@@ -105,7 +105,7 @@ See Part 3. In short:
 ## Part 2: Step by step
 
 Decisions needed first, from the project owner:
-- the operator name and contact email (D12);
+- ~~the operator name and contact email (D12)~~ decided 18 Dec: Eagle Labs, eaglelabs7575@gmail.com;
 - the domain;
 - the Supabase plan and region (it decides the provider backups);
 - the Vercel plan;

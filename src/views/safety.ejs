@@ -30,7 +30,7 @@
     <li><strong>Action taken:</strong> the moderator hid the tree, removed the gift, or paused new gifts. They can undo this if it was a mistake.</li>
     <li><strong>Dismissed:</strong> the moderator found nothing that breaks our <a class="link" href="/terms">Terms</a>.</li>
   </ul>
-  <p>Every action a moderator takes is written to a log that can't be edited. Moderators never see who sent a gift. You can also contact <%- include('partials/operator') %>. Please include the tree's link. Never include anyone's recovery key.</p>
+  <p>Every action a moderator takes is written to a log that can't be edited. Moderators never see who sent a gift. You can also contact <%- include('partials/operator', { op: { contact: true } }) %>. Please include the tree's link. Never include anyone's recovery key.</p>
   <p>If you or someone else is in danger, contact your local emergency services straight away.</p>
 </article>
 <%- include('partials/foot') %>
