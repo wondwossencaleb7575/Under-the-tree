@@ -39,7 +39,7 @@ Evidence lives in `docs/phase-6/evidence/`:
 - [x] Database permissions reviewed (SQL `security`; `check-prod-db` tested on a correct database and on deliberately weakened ones). Local. **Production: run `check-prod-db` after migrating.**
 - [ ] **Secrets protected.** Code side verified: the config refuses weak, placeholder or reused secrets; nothing secret is in the repository; logs are clean. **Not done:** production secrets don't exist yet, so their storage (password manager, offline copy of `MESSAGE_KEYS`) is unverified.
 - [ ] **HTTPS verified.** The app forces https origins, `__Host-` cookies and HSTS in production mode (`production-mode` test). **Not done:** no domain or certificate exists.
-- [x] No critical unresolved vulnerabilities (OWASP review, `02-VALIDATION-AND-SECURITY.md` §3). **Caveat:** WebKit fixes await CI.
+- [x] No critical unresolved vulnerabilities (OWASP review, `02-VALIDATION-AND-SECURITY.md` §3).
 
 ## Operations
 
@@ -53,15 +53,16 @@ Evidence lives in `docs/phase-6/evidence/`:
 
 ## Experience
 
-- [x] Mobile tested: 320, 390 and 430 px phones (`devices`, `uat` B on 390 px). Chromium only.
-- [x] Desktop tested: 1366 and 1920 px (`devices`, `uat` A on 1280 px). Chromium only.
+- [x] Mobile tested: 320, 390 and 430 px phones (`devices`, `uat` B on 390 px). Chromium locally; Chromium, Firefox and WebKit in CI.
+- [x] Desktop tested: 1366 and 1920 px (`devices`, `uat` A on 1280 px). Chromium locally; all three engines in CI.
 - [ ] **Accessibility reviewed.** Done:
   - automated checks of contrast, labels, focus, keyboard, touch targets and reduced motion;
   - a Safari focus bug fixed.
 
   **Not done:**
-  - a screen-reader pass with real assistive technology;
-  - WebKit and Firefox confirmation (CI).
+  - a screen-reader pass with real assistive technology.
+
+  The automated browser checks now pass in Chromium, Firefox and WebKit (CI run 50225214412).
 - [x] Loading states work: busy labels on submit, the double-click guard, the proof-of-work worker (`ui`). Local.
 - [x] Error states work: validation messages, 403/404/409/422/429/503 pages (`ui`, `uat`, `security-api`). Local.
 - [ ] **Privacy page reviewed.** Wording reviewed and honest. **Open:** operator name and contact missing; the 14-day backup promise is not yet true; hosting providers not named; no legal review (`02-VALIDATION-AND-SECURITY.md` §8).
@@ -80,6 +81,6 @@ Evidence lives in `docs/phase-6/evidence/`:
 
 ## Not on the original list, but needed
 
-- [ ] **CI green in all three browsers.** Every earlier CI run failed on WebKit. The fixes are in this branch; they need a push (approval) and a green run.
+- [x] **CI green in all three browsers.** Run 50225214412 on `b9ad443`, 18 Dec: `test`, Chromium, Firefox and WebKit all pass. The first green run in the project's history.
 - [ ] **Operator name and contact email (D12)** provided and set.
 - [ ] **Someone named to watch reports and errors** from launch to 26 December.

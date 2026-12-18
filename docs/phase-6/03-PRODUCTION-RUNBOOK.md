@@ -175,7 +175,8 @@ It asks for a password twice and shows an authenticator setup code. There are no
 
 ### Step 5: Vercel project (**APPROVAL** to deploy)
 
-1. Import the GitHub repository `wondwossencaleb7575/Under-the-tree`. The production branch is whichever branch is approved for launch. Framework preset: none / Other. Node version: 22 (from `engines`).
+1. Import the GitHub repository `wondwossencaleb7575/Under-the-tree`. Framework preset: none / Other. Node version: 22 (from `engines`).
+   **Set the production branch to `phase-6-launch`** (project settings, Git). The repository's default branch is `phase-2-core`, an early version, and Vercel would otherwise deploy that one to production.
 2. Add the environment variables from Part 1 §3, **Production scope only**.
 3. Set the function region to match Supabase.
 4. Deploy. `vercel.json` configures:

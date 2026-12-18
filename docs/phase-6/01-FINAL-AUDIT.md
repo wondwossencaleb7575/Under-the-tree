@@ -10,7 +10,7 @@ Scope: every phase report (1–5), the code, the four migrations, the tests, the
 
 | Area | Status | Findings and evidence |
 |---|---|---|
-| **Frontend** | **PASS after fix** | Chromium e2e passes, 22/22 (Phase 5 evidence). **But every CI run on GitHub failed on WebKit** (§2): 4 of the 5 failures were test races, and 1 was a real Safari focus bug (radio choices had no visible focus ring when moved with the arrow keys). Both are fixed in this branch. WebKit can only be re-verified by CI after an approved push. |
+| **Frontend** | **PASS after fix** (verified in all three browsers by CI after the push, §2) | Chromium e2e passes, 22/22 (Phase 5 evidence). **But every CI run on GitHub failed on WebKit** (§2): 4 of the 5 failures were test races, and 1 was a real Safari focus bug (radio choices had no visible focus ring when moved with the arrow keys). Both are fixed in this branch. WebKit can only be re-verified by CI after an approved push. |
 | **Backend** | **PASS** | `npm test`: 286/286 pass (`evidence/npm-test-phase-6-audit.tap`, run in this audit). It covers Express 5 async errors, central error pages, config validation that refuses unsafe production settings, and the same rules for no-JS and JS clients. |
 | **Database** | **PASS (code) · NOT VERIFIED (production)** | Four forward-only migrations with checksums. The `utt_app` role has column-level grants only. RLS is on every table; SECURITY DEFINER functions pin `search_path`. One clock (`utt.app_now()`) and one reveal rule (`utt.reveal_reached()`). `scripts/check-prod-db.js` checks grants on a live database. **No production database exists yet**, so production grants, backups and recovery are unverified. |
 | **Ownership** | **PASS** | The owner key is hashed with a pepper and shown once. Sessions are hashed server-side. `__Host-` cookie in production, HttpOnly, SameSite=Lax. Every owner write checks the session in SQL. Tests: `privacy-ownership`, `security-owner`, `security-api` (another owner's session, forged tokens, CSRF Origin check). |
@@ -41,7 +41,9 @@ Checked read-only with `gh run list` and `gh run view` on `wondwossencaleb7575/U
 
 The Phase 2–5 reports said the e2e tests "run in CI". That was true, but they never *passed* in WebKit there, and no earlier report caught it. This is the most important correction of this audit.
 
-**Status:** fixed in the working tree and verified in Chromium. **WebKit is NOT VERIFIED** until CI runs on a pushed branch. Pushing needs your approval.
+**Status:** fixed and verified in Chromium.
+
+**Update, 18 Dec 04:33 UTC:** after the approved push, CI run 50225214412 on `phase-6-launch` (`b9ad443`) passed every job: `test`, `e2e (chromium)`, `e2e (firefox)` and `e2e (webkit)`. This is the first green CI run in the project's history (`evidence/ci-history.txt`). **WebKit is now VERIFIED.**
 
 ---
 
@@ -75,7 +77,7 @@ The Phase 2–5 reports said the e2e tests "run in CI". That was true, but they 
 
 | # | Blocker | Kind | Who can resolve it |
 |---|---|---|---|
-| B1 | CI has never been green; the WebKit fixes need a CI run | Verification | You (approve a push of the work branches) |
+| B1 | ~~CI has never been green~~ **Resolved 18 Dec:** green in all three browsers after the approved push | Verification | Done |
 | B2 | Operator name and contact email (D12) not set | Legal and operational | You |
 | B3 | No domain | Operational | You |
 | B4 | No production database: grants, backups and a recovery drill not verified | Operational | You (create the Supabase project), then a guided drill |

@@ -106,7 +106,7 @@ On every page at every size:
 - 1,000 gifts drawn as at most 48 boxes;
 - the admin pages at 390 and 1280 px.
 
-**Browsers:** Chromium locally, 44/44 (`evidence/e2e-chromium-after-phase-6.tap`). Firefox and WebKit run only in CI. **WebKit has never passed in CI** (see the audit, §2). The fixes are in this branch, but they are **NOT VERIFIED** in WebKit until CI runs after an approved push. No screen-reader pass with real assistive technology has been done.
+**Browsers:** Chromium locally, 44/44 (`evidence/e2e-chromium-after-phase-6.tap`). Firefox and WebKit run in CI. **Update, 18 Dec 04:33 UTC:** after the approved push, CI run 50225214412 on `phase-6-launch` (`b9ad443`) passed every job: `test`, `e2e (chromium)`, `e2e (firefox)` and `e2e (webkit)`. This is the first green CI run in the project's history (`evidence/ci-history.txt`). No screen-reader pass with real assistive technology has been done.
 
 ## 6. Two-browser user acceptance test
 

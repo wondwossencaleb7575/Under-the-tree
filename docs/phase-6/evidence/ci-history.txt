@@ -1,8 +1,26 @@
-# GitHub Actions history, read-only query, 2026-12-18T04:22Z
-2026-12-17T20:21:32Z phase-4-reveal failure run 50148993781
-2026-12-17T19:34:11Z phase-3-security failure run 50139627638
-2026-12-17T19:33:11Z phase-2-core failure run 50139426995
+# GitHub Actions history, read-only query, 2026-12-18T04:33Z
+2026-12-18T04:30:52Z phase-6-launch b9ad443 success run 50225214412
+2026-12-18T04:25:26Z phase-6-launch 6366aaa failure run 50224545340
+2026-12-18T04:25:24Z phase-5-admin 02f9ce9 failure run 50224541718
+2026-12-17T20:21:32Z phase-4-reveal fd4bb54 failure run 50148993781
+2026-12-17T19:34:11Z phase-3-security 91c0532 failure run 50139627638
+2026-12-17T19:33:11Z phase-2-core 68e1645 failure run 50139426995
 
+run 50225214412:
+  e2e (chromium): success
+  test: success
+  e2e (webkit): success
+  e2e (firefox): success
+run 50224545340:
+  test: success
+  e2e (firefox): failure
+  e2e (chromium): success
+  e2e (webkit): success
+run 50224541718:
+  e2e (firefox): success
+  e2e (webkit): failure
+  test: success
+  e2e (chromium): failure
 run 50148993781:
   test: success
   e2e (webkit): failure
@@ -18,3 +36,5 @@ run 50139426995:
   e2e (chromium): success
   e2e (firefox): success
   e2e (webkit): failure
+
+Notes: phase-5-admin (02f9ce9) predates the Phase 6 fixes, so its WebKit and countdown races are expected. phase-6-launch 6366aaa failed one Firefox check in the new device sweep (a request the browser cancelled on navigation); fixed in b9ad443, which passes every job.
