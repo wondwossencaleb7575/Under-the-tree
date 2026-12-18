@@ -4,6 +4,8 @@
 //   node --env-file=.env scripts/check-prod-db.js
 // Prints PASS / FAIL / N/A per check (names and booleans only, never values)
 // and exits 1 if anything fails.
+import { realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { loadMigrations } from '../src/db/migrations.js';
 import { scriptConnection } from '../src/db/tls.js';
@@ -138,8 +140,18 @@ export async function runChecks(c, opts = {}) {
   return out;
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}`;
-if (isMain) {
+// Run only when started directly (the tests import runChecks). Compare URLs the way
+// Node builds the main module's: on Windows argv[1] is "C:\..." while import.meta.url
+// is "file:///C:/...", and a path with a space or a symlink differs too. A plain
+// string compare made the check exit 0 on Windows having checked nothing (found at launch).
+const startedDirectly = () => {
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1] ?? '')).href;
+  } catch {
+    return false;
+  }
+};
+if (startedDirectly()) {
   let conn;
   try {
     conn = scriptConnection('MIGRATIONS_DATABASE_URL');

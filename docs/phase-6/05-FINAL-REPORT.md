@@ -201,6 +201,7 @@ Everything is in [03-PRODUCTION-RUNBOOK.md](03-PRODUCTION-RUNBOOK.md).
 | L4 | Low | `LOG_LEVEL` is read but has no effect | No | Optional cleanup |
 | L5 | Low (accepted) | P3-17 60-day owner sessions; P3-18 `Path=/` cookie | No | Accepted in Phase 3 |
 | L6 | ~~Low~~ **Resolved** | Firefox with the Phase 5 and 6 changes: passes in CI (run 50225214412) | Resolved | Done |
+| H3 | ~~High~~ **Resolved** (18 Dec, found during setup) | On Windows, `npm run check-prod-db` printed nothing and exited 0, so it **checked nothing while looking like a pass**. The script compared its own path to the start-up path as plain strings (`C:\…` against `file:///C:/…`). It now compares URLs the way Node does. `test/unit/scripts.test.js` reproduces the mismatch on Linux (a path with a space, through a symlink): it fails on the old code and passes now. `npm test` 297/297 | Resolved | Done; re-run the check after pulling |
 
 ## I. Deployment instructions
 
