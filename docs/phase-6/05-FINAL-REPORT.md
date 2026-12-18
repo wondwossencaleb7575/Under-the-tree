@@ -202,6 +202,7 @@ Everything is in [03-PRODUCTION-RUNBOOK.md](03-PRODUCTION-RUNBOOK.md).
 | L5 | Low (accepted) | P3-17 60-day owner sessions; P3-18 `Path=/` cookie | No | Accepted in Phase 3 |
 | L6 | ~~Low~~ **Resolved** | Firefox with the Phase 5 and 6 changes: passes in CI (run 50225214412) | Resolved | Done |
 | H3 | ~~High~~ **Resolved** (18 Dec, found during setup) | On Windows, `npm run check-prod-db` printed nothing and exited 0, so it **checked nothing while looking like a pass**. The script compared its own path to the start-up path as plain strings (`C:\…` against `file:///C:/…`). It now compares URLs the way Node does. `test/unit/scripts.test.js` reproduces the mismatch on Linux (a path with a space, through a symlink): it fails on the old code and passes now. `npm test` 297/297 | Resolved | Done; re-run the check after pulling |
+| H4 | ~~High~~ **Resolved** (18 Dec, first production deploy) | The Vercel project had the **Express** framework preset. That preset runs `src/app.js` directly (it exports a factory, not an app), so every request failed with "Invalid export found in module src/app.js". `vercel.json` now pins `"framework": null` ("Other"), which overrides the dashboard. Checked with Vercel's own build tool (CLI 69.5.0, `vercel build`): with the Express preset and the pin, the only function is `api/index.js`, with 63 files (all 45 templates, 4 SQL files and 19 static files), `maxDuration` 10 and the purge cron. `test/static/deploy.test.js` checks the pin. `npm test` 298/298 | Resolved | Done |
 
 ## I. Deployment instructions
 

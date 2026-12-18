@@ -19,6 +19,16 @@ test('vercel.json: daily purge cron, and security headers on static files (P3-19
   assert.equal(v.functions['api/index.js'].maxDuration, 10);
 });
 
+test('vercel.json pins the "Other" preset, so api/index.js stays the only server entry', () => {
+  // Vercel's Express preset runs src/app.js directly, which exports a factory, not an
+  // app: every request then failed with "Invalid export found in module src/app.js"
+  // (first production deploy, 18 Dec). null means "Other" and overrides the dashboard.
+  const v = JSON.parse(read('vercel.json'));
+  assert.ok('framework' in v && v.framework === null);
+  assert.deepEqual(Object.keys(v.functions), ['api/index.js']);
+  assert.deepEqual(v.rewrites, [{ source: '/(.*)', destination: '/api/index.js' }]);
+});
+
 test('.vercelignore keeps secrets, tests, docs and tooling out of the deployment', () => {
   const lines = read('.vercelignore').split('\n').map((l) => l.trim());
   for (const p of ['.env', '.env.*', '!.env.example', 'test', 'docs', 'scripts', '.github']) assert.ok(lines.includes(p), p);
