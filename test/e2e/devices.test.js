@@ -87,7 +87,13 @@ async function sweep(pages, expectStatus) {
     const errors = [];
     page.on('console', (m) => { if (m.type() === 'error' && !/status of (403|404)/.test(m.text())) errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(String(e)));
-    page.on('requestfailed', (r) => errors.push(`failed request ${r.url()} ${r.failure()?.errorText}`));
+    // a request the browser itself cancels because the test moved to the next page is not a fault
+    // (Firefox: NS_BINDING_ABORTED, Chromium: net::ERR_ABORTED, WebKit: cancelled); broken files
+    // still show up as error responses below
+    page.on('requestfailed', (r) => {
+      const why = r.failure()?.errorText ?? '';
+      if (!/NS_BINDING_ABORTED|ERR_ABORTED|cancelled/i.test(why)) errors.push(`failed request ${r.url()} ${why}`);
+    });
     page.on('response', (r) => { if (r.status() >= 400 && r.request().resourceType() !== 'document') errors.push(`${r.status()} for ${r.url()}`); });
     for (const p of pages) {
       const res = await page.goto(t.base + p);
