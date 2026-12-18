@@ -1,0 +1,119 @@
+TAP version 13
+# Subtest: UAT: owner (browser A) and sender (browser B), from a new tree to its deletion
+    # Subtest: 1. Browser A creates a tree
+    ok 1 - 1. Browser A creates a tree
+      ---
+      duration_ms: 1674.26728
+      type: 'test'
+      ...
+    # Subtest: 3. Browser A saves the owner recovery credential (shown once, then proven to work)
+    ok 2 - 3. Browser A saves the owner recovery credential (shown once, then proven to work)
+      ---
+      duration_ms: 1592.738623
+      type: 'test'
+      ...
+    # Subtest: 2. Browser A customizes the tree
+    ok 3 - 2. Browser A customizes the tree
+      ---
+      duration_ms: 263.467861
+      type: 'test'
+      ...
+    # Subtest: 4. Browser A copies the public link
+    ok 4 - 4. Browser A copies the public link
+      ---
+      duration_ms: 112.477636
+      type: 'test'
+      ...
+    # Subtest: 5. Browser B opens the link
+    ok 5 - 5. Browser B opens the link
+      ---
+      duration_ms: 108.127676
+      type: 'test'
+      ...
+    # Subtest: 6. Browser B sends a signed gift
+    ok 6 - 6. Browser B sends a signed gift
+      ---
+      duration_ms: 1469.600525
+      type: 'test'
+      ...
+    # Subtest: 7. Browser B sends an anonymous gift (a name typed first is never sent)
+    ok 7 - 7. Browser B sends an anonymous gift (a name typed first is never sent)
+      ---
+      duration_ms: 1523.157934
+      type: 'test'
+      ...
+    # Subtest: 8. Browser A sees that gifts have arrived
+    ok 8 - 8. Browser A sees that gifts have arrived
+      ---
+      duration_ms: 155.161453
+      type: 'test'
+      ...
+    # Subtest: 9. Browser A cannot read sealed messages before the reveal
+    ok 9 - 9. Browser A cannot read sealed messages before the reveal
+      ---
+      duration_ms: 183.715548
+      type: 'test'
+      ...
+    # Subtest: 10. Browser B cannot access owner-only information
+    ok 10 - 10. Browser B cannot access owner-only information
+      ---
+      duration_ms: 164.917679
+      type: 'test'
+      ...
+    # Subtest: 11. The system rejects unauthorized access attempts
+    ok 11 - 11. The system rejects unauthorized access attempts
+      ---
+      duration_ms: 1373.055936
+      type: 'test'
+      ...
+    # Subtest: 12. The reveal is simulated safely: the test clock reaches midnight in the owner's timezone
+    ok 12 - 12. The reveal is simulated safely: the test clock reaches midnight in the owner's timezone
+      ---
+      duration_ms: 17.91958
+      type: 'test'
+      ...
+    # Subtest: 13. Browser A opens the gifts after the reveal
+    ok 13 - 13. Browser A opens the gifts after the reveal
+      ---
+      duration_ms: 668.660768
+      type: 'test'
+      ...
+    # Subtest: 14. The anonymous sender's identity stays hidden
+    ok 14 - 14. The anonymous sender's identity stays hidden
+      ---
+      duration_ms: 87.378131
+      type: 'test'
+      ...
+    # Subtest: 15. Reporting and moderation work
+    ok 15 - 15. Reporting and moderation work
+      ---
+      duration_ms: 1567.640437
+      type: 'test'
+      ...
+    # Subtest: 16. Tree deletion works as intended: immediate, total, and final
+    ok 16 - 16. Tree deletion works as intended: immediate, total, and final
+      ---
+      duration_ms: 1630.285585
+      type: 'test'
+      ...
+    # Subtest: no console errors or uncaught page errors in either browser
+    ok 17 - no console errors or uncaught page errors in either browser
+      ---
+      duration_ms: 0.167777
+      type: 'test'
+      ...
+    1..17
+ok 1 - UAT: owner (browser A) and sender (browser B), from a new tree to its deletion
+  ---
+  duration_ms: 13108.750311
+  type: 'test'
+  ...
+1..1
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13296.705484

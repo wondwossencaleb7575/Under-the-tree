@@ -11,7 +11,7 @@ Under the Tree lets anyone create a personal Christmas tree, share its link, and
 - **Phase 3 (Security and Ownership hardening):** built and tested locally. Not deployed. See the [Phase 3 security report](docs/phase-3/03-PHASE-3-SECURITY-REPORT.md), the [findings](docs/phase-3/01-SECURITY-FINDINGS.md), the [threat model](docs/phase-3/02-THREAT-MODEL.md) and the [endpoint inventory](docs/phase-3/04-ENDPOINT-INVENTORY.md).
 - **Phase 4 (Database integrity, gift lifecycle, Christmas reveal, data reliability):** built and tested locally. Not deployed. See the [Phase 4 report](docs/phase-4/03-PHASE-4-REPORT.md), the [audit](docs/phase-4/01-PHASE-4-AUDIT.md) and the [backup and recovery runbook](docs/phase-4/02-BACKUP-AND-RECOVERY.md).
 - **Phase 5 (Admin dashboard, moderation, user experience, operational readiness):** built and tested locally. Not deployed. See the [Phase 5 report](docs/phase-5/02-PHASE-5-REPORT.md) and the [audit and plan](docs/phase-5/01-PHASE-5-AUDIT-AND-PLAN.md).
-- Next: Phase 6 (final validation and launch preparation).
+- **Phase 6 (Final validation and launch preparation):** validated locally. **Not ready for launch** until the operator details, the domain, a green CI run in all three browsers and a tested production backup are in place. Not deployed. See the [final report](docs/phase-6/05-FINAL-REPORT.md), the [audit](docs/phase-6/01-FINAL-AUDIT.md), [validation and security](docs/phase-6/02-VALIDATION-AND-SECURITY.md), the [production runbook](docs/phase-6/03-PRODUCTION-RUNBOOK.md) and the [launch checklist](docs/phase-6/04-LAUNCH-CHECKLIST.md).
 
 ## Stack
 
@@ -87,6 +87,7 @@ npm run test:e2e
 | `npm run admin create <name>` | creates a moderator (asks for a password and sets up an authenticator app). Also `admin disable <name>` and `admin list`. Uses `MIGRATIONS_DATABASE_URL`. |
 | `npm run purge` | runs the retention purge by hand, batch after batch until nothing expired is left (the daily cron does the same within 8 s per run) |
 | `npm run perf` | Phase 4 performance measurements on a throwaway database (prints conditions and numbers; `PERF_OUT=file.md` saves them) |
+| `node test/perf/phase6-admin.perf.js` | Phase 6 admin dashboard measurements at 50,000 trees on a throwaway database (`PERF_TREES`, `PERF_GIFTS_PER_TREE` change the size) |
 | `npm run build:og` | re-renders the social preview images and home-screen icon |
 | `node scripts/gen-slots.js` | regenerates the gift positions under the tree in `public/css/app.css` |
 

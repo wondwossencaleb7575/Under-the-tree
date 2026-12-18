@@ -42,4 +42,8 @@ test('static assets exist and are cached; social images are real JPEGs', async (
   const home = await c.get('/');
   assert.match(home.text, /<meta property="og:image" content="https:\/\/tree\.example\.test\/img\/og-default\.jpg">/);
   assert.match(home.text, /<meta name="twitter:card" content="summary_large_image">/);
+  // canonical URLs use APP_ORIGIN and never carry a query string
+  assert.match(home.text, /<link rel="canonical" href="https:\/\/tree\.example\.test\/">/);
+  const privacy = await c.get('/privacy?utm_source=x');
+  assert.match(privacy.text, /<link rel="canonical" href="https:\/\/tree\.example\.test\/privacy">/);
 });

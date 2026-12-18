@@ -210,6 +210,10 @@ select.input option, select.input optgroup { background: var(--midnight); color:
 .choice:hover .choice-face { border-color: rgba(245, 243, 238, .45); }
 .choice input:checked + .choice-face { border-color: var(--gold); background: rgba(231, 189, 112, .1); box-shadow: inset 0 0 0 1px var(--gold), 0 8px 24px -14px rgba(231, 189, 112, .8); }
 .choice input:focus-visible + .choice-face { outline: 3px solid var(--blue); outline-offset: 2px; }
+/* WebKit (Safari) doesn't count arrow-key moves in a radio group as
+   :focus-visible, so keyboard users saw no ring there (Phase 6, CI). A ring on
+   any focused choice also marks the one just picked with the mouse. */
+.choice input:focus + .choice-face { outline: 3px solid var(--blue); outline-offset: 2px; }
 .choice-label { font-size: .9rem; font-weight: 500; line-height: 1.25; }
 .choices--pill .choice-face, .choices--icon .choice-face { flex-direction: row; border-radius: 999px; padding: 10px 16px; }
 .choices--color .choice-label { font-size: .82rem; }
@@ -340,6 +344,8 @@ select.input option, select.input optgroup { background: var(--midnight); color:
 .cd-unit { display: grid; justify-items: center; min-width: clamp(64px, 18vw, 104px); padding: 12px 6px 10px; border-radius: 16px; background: rgba(245, 243, 238, .05); border: 1px solid var(--line); }
 .cd-num { font: 600 clamp(1.7rem, 6vw, 2.8rem)/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .cd-name { margin-top: 6px; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+/* the smallest phones: four boxes share ~240px, so the labels get tighter type (found in the Phase 6 device sweep) */
+@media (max-width: 359px) { .cd-unit { padding-inline: 3px; } .cd-name { font-size: .62rem; letter-spacing: .03em; } }
 .countdown-done { font: 500 1.6rem var(--serif); color: var(--gold); margin: 6px 0 0; }
 
 /* ---------- landing sections ---------- */

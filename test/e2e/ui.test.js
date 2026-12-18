@@ -29,6 +29,16 @@ after(async () => {
   await t?.stop();
 });
 
+/**
+ * Clicks a submit button and waits for the page it leads to. Waiting for the
+ * URL is not enough when a form posts back to its own URL (create, report, a
+ * refused gift): the old page already matches, so WebKit could read it before
+ * the new one arrived (the CI failures fixed in Phase 6).
+ */
+async function submitAndLoad(page, selector) {
+  await Promise.all([page.waitForEvent('load'), page.click(selector)]);
+}
+
 /** New page with a fixed test IP (the app trusts x-test-ip in tests only) and console capture. */
 async function newPage(opts = {}) {
   const ctx = await browser.newContext({ extraHTTPHeaders: { 'x-test-ip': `198.18.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` }, ...opts });
@@ -61,8 +71,7 @@ test('full journey in a phone-sized browser: create, preview matches saved tree,
   });
   assert.deepEqual(preview, { bg: 'night_sky', snow: 'flurry', decor: 'plain', theme: 'fantasy', lights: 'twinkle', ornaments: 'frosted', topper: 'snowflake' });
   await page.waitForTimeout(1100);
-  await page.click('button:has-text("Create My Tree")');
-  await page.waitForURL(`${t.base}/create`);
+  await submitAndLoad(page, 'button:has-text("Create My Tree")');
   assert.equal((await page.textContent('h1')).trim(), 'Your Christmas tree is ready!');
   const key = (await page.textContent('[data-recovery-key]')).trim();
   assert.match(key, /^UTT1(-[0-9A-Z]{4}){8}$/);
@@ -273,8 +282,7 @@ test('works without JavaScript: create a tree and leave a gift', async () => {
   await page.fill('#display_name', 'NoScript');
   await page.selectOption('#timezone', 'Europe/London');
   await page.waitForTimeout(1100);
-  await page.click('button:has-text("Create My Tree")');
-  await page.waitForLoadState();
+  await submitAndLoad(page, 'button:has-text("Create My Tree")');
   assert.equal((await page.textContent('h1')).trim(), 'Your Christmas tree is ready!');
   const link = await page.inputValue('[data-copy-source]');
   const v = await newPage({ javaScriptEnabled: false });
@@ -362,8 +370,7 @@ test('proof-of-work without JavaScript: a flagged network gets a clear message, 
   await page.fill('#message', 'no js on a busy network');
   await page.check('input[value="anonymous"]');
   await page.waitForTimeout(1100);
-  await page.click('button:has-text("Place Gift")');
-  await page.waitForLoadState();
+  await submitAndLoad(page, 'button:has-text("Place Gift")');
   assert.match(await page.textContent('.alert-error'), /keep this page open for a few seconds/);
   assert.equal(await page.inputValue('#message'), 'no js on a busy network');
   assert.equal((await client(t.base).get(`/api/trees/${s.slug}`)).json().giftCount, 0);
@@ -375,8 +382,7 @@ test('owner controls and report page work in the browser without console errors'
   await page.goto(`${t.base}/create`);
   await page.fill('#display_name', 'PauseMe');
   await page.waitForTimeout(1100);
-  await page.click('button:has-text("Create My Tree")');
-  await page.waitForLoadState();
+  await submitAndLoad(page, 'button:has-text("Create My Tree")');
   await page.goto(`${t.base}/my-tree`);
   await page.click('button:has-text("Pause new gifts")');
   await page.waitForURL(/n=paused/);
@@ -389,8 +395,7 @@ test('owner controls and report page work in the browser without console errors'
   await v.page.click('a:has-text("Report this tree")');
   await v.page.check('input[value="spam"]');
   await v.page.waitForTimeout(1100);
-  await v.page.click('button:has-text("Send report")');
-  await v.page.waitForLoadState();
+  await submitAndLoad(v.page, 'button:has-text("Send report")');
   assert.match(await v.page.textContent('h1'), /Thank you for telling us/);
   const [sw, iw] = await v.page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(sw <= iw);
@@ -408,14 +413,12 @@ test('moderator sign-in and console render without console errors, on a phone to
   await page.fill('#password', mod.password);
   await page.fill('#code', currentCode(mod));
   await page.waitForTimeout(600);
-  await page.click('button:has-text("Sign in")');
-  await page.waitForLoadState();
+  await submitAndLoad(page, 'button:has-text("Sign in")');
   assert.match(await page.textContent('h1'), /Overview/);
   const cookie = (await ctx.cookies()).find((c) => c.name === 'utt_admin');
   assert.equal(cookie.httpOnly, true);
   assert.equal(cookie.sameSite, 'Strict');
-  await page.click('a:has-text("Activity log")');
-  await page.waitForLoadState();
+  await submitAndLoad(page, 'a:has-text("Activity log")');
   assert.match(await page.textContent('table'), /Signed in/);
   const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(sw <= iw + 1, `admin audit scroll ${sw} > ${iw}`);
@@ -435,12 +438,10 @@ test('admin dashboard (Phase 5): every page on a phone and a desktop, keyboard-o
     await page.fill('#password', mod.password);
     await page.fill('#code', currentCode(mod));
     await page.waitForTimeout(600);
-    await page.click('button:has-text("Sign in")');
-    await page.waitForLoadState();
+    await submitAndLoad(page, 'button:has-text("Sign in")');
     assert.match(await page.textContent('h1'), /Overview/);
     for (const [link, heading] of [['Trees', /Trees/], ['Reports', /Reports/], ['Activity log', /Activity log/], ['Settings', /Settings/], ['Overview', /Overview/]]) {
-      await page.click(`.admin-nav-link:has-text("${link}")`);
-      await page.waitForLoadState();
+      await submitAndLoad(page, `.admin-nav-link:has-text("${link}")`);
       assert.match(await page.textContent('h1'), heading);
       assert.equal(await page.getAttribute(`.admin-nav-link:has-text("${link}")`, 'aria-current'), 'page');
       // only the scrollable table region may be wider than a phone
@@ -464,8 +465,7 @@ test('admin dashboard (Phase 5): every page on a phone and a desktop, keyboard-o
     assert.ok(['SELECT', 'TEXTAREA', 'BUTTON'].includes(focused), `focus moves into the form (${focused})`);
     await details.locator('select[name="reason"]').selectOption({ index: 1 });
     await details.locator('button[type="submit"]').focus();
-    await page.keyboard.press('Enter');
-    await page.waitForLoadState();
+    await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
     assert.match(await page.textContent('[role="status"]'), /paused|allowed again/i);
     assert.deepEqual(problems, [], `console errors at ${viewport.width}px`);
     await ctx.close();
@@ -488,8 +488,7 @@ test('maintenance page: readable on a phone, says gifts are safe, links to help'
     assert.equal(res.status(), 503);
     assert.match(await page.textContent('h1'), /Back very soon/);
     assert.match(await page.textContent('main'), /safe and still sealed/);
-    await page.click('a:has-text("Help")');
-    await page.waitForLoadState();
+    await submitAndLoad(page, 'a:has-text("Help")');
     assert.match(await page.textContent('h1'), /Help/);
     const [sw, iw] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert.ok(sw <= iw + 1);

@@ -1,0 +1,33 @@
+# Under the Tree: Phase 6 admin dashboard performance
+date: 2026-12-18T04:07:57.868Z
+node: v22.23.5 · 4 CPU (Intel(R) Xeon(R) Processor @ 2.30GHz) · 16 GiB RAM · linux
+database: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu on the same machine · fsync=off max_connections=200 shared_buffers=16384 synchronous_commit=on
+repeats per measurement: 20
+
+data: 50,000 trees · 500,000 gifts · 2,000 open reports · 20,001 audit entries (loaded in 20306.9 ms)
+
+## Admin pages over HTTP (signed-in moderator)
+| page | status | latency | HTML size |
+|---|---:|---|---:|
+| Overview (all counters) `/admin` | 200 | p50 273.7 ms · p95 292.2 ms · max 292.2 ms | 18,871 B |
+| Trees, newest first, page 1 `/admin/trees` | 200 | p50 4.3 ms · p95 10.4 ms · max 10.4 ms | 16,433 B |
+| Trees, page 40 (offset 1,950) `/admin/trees?page=40` | 200 | p50 9.2 ms · p95 11.3 ms · max 11.3 ms | 16,525 B |
+| Trees, search by exact code `/admin/trees?q=pf0000012345` | 200 | p50 17.0 ms · p95 18.5 ms · max 18.5 ms | 8,476 B |
+| Trees, search by name fragment `/admin/trees?q=tree%2049` | 200 | p50 16.7 ms · p95 18.2 ms · max 18.2 ms | 16,611 B |
+| Trees, filter reported `/admin/trees?filter=reported` | 200 | p50 4.8 ms · p95 5.6 ms · max 5.6 ms | 16,611 B |
+| Trees, filter paused `/admin/trees?filter=paused` | 200 | p50 10.9 ms · p95 11.7 ms · max 11.7 ms | 16,575 B |
+| Reports, active first `/admin/reports` | 200 | p50 15.4 ms · p95 18.6 ms · max 18.6 ms | 21,164 B |
+| Reports, all gift reports `/admin/reports?status=all&kind=gift` | 200 | p50 10.9 ms · p95 13.2 ms · max 13.2 ms | 21,162 B |
+| Activity log, newest `/admin/audit` | 200 | p50 2.4 ms · p95 5.5 ms · max 5.5 ms | 18,970 B |
+| Activity log, one action `/admin/audit?action=tree_suspended` | 200 | p50 2.4 ms · p95 3.7 ms · max 3.7 ms | 18,809 B |
+| One tree `/admin/trees/pf0000012345` | 200 | p50 3.4 ms · p95 6.3 ms · max 6.3 ms | 13,980 B |
+
+## Query plans (EXPLAIN ANALYZE as the database owner, same SQL the functions run)
+- overview: gift counters (whole table): 52.98 ms (top node: Aggregate)
+- overview: tree counters (whole table): 86.14 ms (top node: Aggregate)
+- trees page 1 with per-row gift counts: 0.26 ms (top node: Limit)
+- trees name search: 11.99 ms (top node: Limit)
+
+real	0m28.250s
+user	0m1.285s
+sys	0m0.182s

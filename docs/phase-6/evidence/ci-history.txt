@@ -1,0 +1,20 @@
+# GitHub Actions history, read-only query, 2026-12-18T04:22Z
+2026-12-17T20:21:32Z phase-4-reveal failure run 50148993781
+2026-12-17T19:34:11Z phase-3-security failure run 50139627638
+2026-12-17T19:33:11Z phase-2-core failure run 50139426995
+
+run 50148993781:
+  test: success
+  e2e (webkit): failure
+  e2e (chromium): success
+  e2e (firefox): success
+run 50139627638:
+  test: success
+  e2e (chromium): success
+  e2e (webkit): failure
+  e2e (firefox): success
+run 50139426995:
+  test: success
+  e2e (chromium): success
+  e2e (firefox): success
+  e2e (webkit): failure
