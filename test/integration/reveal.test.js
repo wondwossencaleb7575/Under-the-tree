@@ -14,7 +14,7 @@ let t;
 /** owner A with three gifts: signed, anonymous, and one moderators will remove */
 let A;
 let B;
-const ADDIS = '2026-12-24T21:00:00Z';
+const ADDIS = '2027-01-06T21:00:00Z';
 const before1s = new Date(Date.parse(ADDIS) - 1000).toISOString();
 const SIGNED_MSG = 'Thank you for every Sunday dinner. Love, your sister';
 const ANON_MSG = 'Someone here is very proud of you';
@@ -29,7 +29,7 @@ const aGifts = async () => {
 
 before(async () => {
   t = await startTestApp();
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   // createTree signs the given client in as the owner
   const ca = client(t.base);
   A = { c: ca, ...(await createTree(t, ca)) };
@@ -53,10 +53,10 @@ test('one second before the reveal: every reveal page is sealed (403), whatever 
   const [g] = await giftIds(A.treeId);
   const tricks = [
     {},
-    { headers: { Date: 'Fri, 25 Dec 2026 12:00:00 GMT' } },
-    { headers: { Cookie: `utt_s=${A.c.jar.get('utt_s')}; revealed=1; now=2027-01-01` } },
+    { headers: { Date: 'Thu, 07 Jan 2027 12:00:00 GMT' } },
+    { headers: { Cookie: `utt_s=${A.c.jar.get('utt_s')}; revealed=1; now=2027-01-14` } },
   ];
-  for (const path of ['/my-tree/open', `/my-tree/open/${g.id}`, '/my-tree/memories', '/my-tree/open?revealed=1&now=2027-01-01', `/my-tree/open/${g.id}?just=1&force=1`]) {
+  for (const path of ['/my-tree/open', `/my-tree/open/${g.id}`, '/my-tree/memories', '/my-tree/open?revealed=1&now=2027-01-14', `/my-tree/open/${g.id}?just=1&force=1`]) {
     for (const o of tricks) {
       const r = await A.c.get(path, o);
       assert.equal(r.status, 403, `${path} ${JSON.stringify(o)}`);
@@ -65,7 +65,7 @@ test('one second before the reveal: every reveal page is sealed (403), whatever 
       assert.equal(r.headers.get('cache-control'), 'no-store');
     }
   }
-  const open = await A.c.post(`/my-tree/open/${g.id}`, { form: { form_token: mint(t.config, 'open', A.treeId), revealed: '1', now: '2027-01-01T00:00:00Z' } });
+  const open = await A.c.post(`/my-tree/open/${g.id}`, { form: { form_token: mint(t.config, 'open', A.treeId), revealed: '1', now: '2027-01-14T00:00:00Z' } });
   assert.equal(open.status, 403);
   noContent(open.text);
   const rep = await A.c.post(`/my-tree/open/${g.id}/report`, { form: { form_token: mint(t.config, 'open', A.treeId), reason: 'spam' } });
@@ -94,7 +94,7 @@ test('no session: reveal pages send you to /my-tree, reveal actions are refused 
   const r = await v.post(`/my-tree/open/${g.id}`, { form: { form_token: mint(t.config, 'open', A.treeId) } });
   assert.equal(r.status, 401);
   noContent(r.text);
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
 });
 
 // ---------------------------------------------------------------- after
@@ -123,7 +123,7 @@ test('at the exact reveal instant: the boxes are listed with wrapping only; a wr
 });
 
 test('unwrapping: the message appears, signed gifts show the sender, anonymous ones never do; reopening works', async () => {
-  await t.db.setNow('2026-12-25T06:30:00Z');
+  await t.db.setNow('2027-01-07T06:30:00Z');
   const { signed, anon } = await aGifts();
   const token = mint(t.config, 'open', A.treeId);
   const r = await A.c.post(`/my-tree/open/${signed.id}`, { form: { form_token: token } });
@@ -136,7 +136,7 @@ test('unwrapping: the message appears, signed gifts show the sender, anonymous o
   assert.match(page.text, /is-unwrapping/);
   assert.ok(!page.text.includes(ANON_MSG), 'only this gift');
 
-  await t.db.setNow('2026-12-25T06:31:00Z');
+  await t.db.setNow('2027-01-07T06:31:00Z');
   assert.equal((await A.c.post(`/my-tree/open/${anon.id}`, { form: { form_token: token } })).status, 303);
   const ap = await A.c.get(`/my-tree/open/${anon.id}`);
   assert.ok(ap.text.includes(ANON_MSG));
@@ -147,16 +147,16 @@ test('unwrapping: the message appears, signed gifts show the sender, anonymous o
   assert.equal(row.sender_name_enc, null);
 
   // the next day: still readable, first opening time kept
-  await t.db.setNow('2026-12-26T09:00:00Z');
+  await t.db.setNow('2027-01-08T09:00:00Z');
   const again = await A.c.get(`/my-tree/open/${signed.id}`);
   assert.ok(again.text.includes(SIGNED_MSG));
   assert.equal((await A.c.post(`/my-tree/open/${signed.id}`, { form: { form_token: token } })).status, 303);
   const opened = (await t.db.su.query('SELECT opened_at FROM utt.gifts WHERE id = $1', [signed.id])).rows[0].opened_at;
-  assert.equal(opened.toISOString(), '2026-12-25T06:30:00.000Z');
+  assert.equal(opened.toISOString(), '2027-01-07T06:30:00.000Z');
 });
 
 test('the memory book lists opened gifts in the order they were opened, with safe display', async () => {
-  await t.db.setNow('2026-12-26T09:00:00Z');
+  await t.db.setNow('2027-01-08T09:00:00Z');
   const r = await A.c.get('/my-tree/memories');
   assert.equal(r.status, 200);
   const i1 = r.text.indexOf(SIGNED_MSG);
@@ -169,7 +169,7 @@ test('the memory book lists opened gifts in the order they were opened, with saf
 
 test('HTML in a message is shown as text, never run', async () => {
   const s = client(t.base);
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   const c = client(t.base);
   const o = await createTree(t, c, { display_name: 'Xss' });
   assert.equal((await placeGift(t, s, o.slug, { message: '<img src=x onerror=alert(1)> & "quotes"' })).status, 303);
@@ -184,7 +184,7 @@ test('HTML in a message is shown as text, never run', async () => {
 });
 
 test('another owner gets nothing from A\'s gifts: 404, nothing opened, nothing reported', async () => {
-  await t.db.setNow('2026-12-26T09:00:00Z');
+  await t.db.setNow('2027-01-08T09:00:00Z');
   const ids = await giftIds(A.treeId);
   const third = (await aGifts()).removed;
   for (const g of ids) {
@@ -211,7 +211,7 @@ test('another owner gets nothing from A\'s gifts: 404, nothing opened, nothing r
 });
 
 test('reporting a gift after the reveal: stored for moderators, shown to the owner, nothing about the sender', async () => {
-  await t.db.setNow('2026-12-26T09:00:00Z');
+  await t.db.setNow('2027-01-08T09:00:00Z');
   const { signed } = await aGifts();
   const bad = await A.c.post(`/my-tree/open/${signed.id}/report`, { form: { form_token: mint(t.config, 'open', A.treeId), reason: 'nonsense' } });
   assert.equal(bad.status, 422);
@@ -227,7 +227,7 @@ test('reporting a gift after the reveal: stored for moderators, shown to the own
 });
 
 test('a gift removed by moderators disappears from the owner\'s list, page and memory book', async () => {
-  await t.db.setNow('2026-12-26T09:00:00Z');
+  await t.db.setNow('2027-01-08T09:00:00Z');
   const { removed } = await aGifts();
   await t.db.su.query("UPDATE utt.gifts SET status = 'removed_by_admin' WHERE id = $1", [removed.id]);
   assert.equal((await A.c.get(`/my-tree/open/${removed.id}`)).status, 404);
@@ -238,7 +238,7 @@ test('a gift removed by moderators disappears from the owner\'s list, page and m
 });
 
 test('double open: five simultaneous unwraps of one gift all land on it, one opening time', async () => {
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   const c = client(t.base);
   const o = await createTree(t, c, { display_name: 'Race' });
   await placeGift(t, client(t.base), o.slug, { message: 'race me' });
@@ -252,7 +252,7 @@ test('double open: five simultaneous unwraps of one gift all land on it, one ope
 });
 
 test('a tree with no gifts gets a kind page at the reveal, not an error', async () => {
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   const c = client(t.base);
   await createTree(t, c, { display_name: 'Empty' });
   await t.db.setNow(ADDIS);
@@ -263,7 +263,7 @@ test('a tree with no gifts gets a kind page at the reveal, not an error', async 
 });
 
 test('pagination: 30 gifts over two pages of boxes, every gift exactly once', async () => {
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   const c = client(t.base);
   const o = await createTree(t, c, { display_name: 'Many' });
   await t.db.su.query(`INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon)
@@ -282,7 +282,7 @@ test('pagination: 30 gifts over two pages of boxes, every gift exactly once', as
 // ---------------------------------------------------------------- submission reliability
 
 test('P4-09: counts returned to concurrent senders come from the database after their own insert', async () => {
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   const c = client(t.base);
   const o = await createTree(t, c, { display_name: 'Count' });
   // different words from different networks: no soft limit applies
@@ -298,7 +298,7 @@ test('P4-09: counts returned to concurrent senders come from the database after 
 });
 
 test('P4-07: a tree deleted while a gift is on its way gives "tree not found" (404), not a server error', async () => {
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   const c = client(t.base);
   const o = await createTree(t, c, { display_name: 'Gone' });
   const original = t.store.giftByKey;

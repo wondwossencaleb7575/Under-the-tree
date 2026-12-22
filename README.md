@@ -2,7 +2,7 @@
 
 *Some gifts are meant to be opened with the heart.*
 
-Under the Tree lets anyone create a personal Christmas tree, share its link, and collect sealed gift messages. The owner opens them at midnight on 25 December 2026 in their own timezone.
+Under the Tree lets anyone create a personal Christmas tree, share its link, and collect sealed gift messages. The owner opens them at midnight on 7 January 2027, Ethiopian Christmas (Genna), in their own timezone.
 
 ## Status
 
@@ -107,7 +107,7 @@ npm run test:e2e
 
 ## Christmas morning
 
-From midnight on 25 December in the owner's time zone (decided by the database clock, never the visitor's), **My tree** links to **Open your gifts**. The owner unwraps each gift once, can read it again at any time, can report a harmful one to the moderators, and keeps a **memory book** of everything opened, in the order it was opened. Before the reveal, every one of these pages answers with the sealed page (403) and fetches nothing.
+From midnight on 7 January (Genna) in the owner's time zone (decided by the database clock, never the visitor's), **My tree** links to **Open your gifts**. The owner unwraps each gift once, can read it again at any time, can report a harmful one to the moderators, and keeps a **memory book** of everything opened, in the order it was opened. Before the reveal, every one of these pages answers with the sealed page (403) and fetches nothing.
 
 ## Moderation
 

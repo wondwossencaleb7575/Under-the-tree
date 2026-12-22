@@ -12,7 +12,7 @@ import { log } from '../security/logger.js';
 import { checkFormToken, getOwner, issueFormToken, newSession, setSessionCookie } from '../security/session.js';
 import { validateTreeInput } from '../validation/fields.js';
 
-export const shareText = "I made a Christmas tree! Leave me a little gift under it. Open it on Christmas Day. 🎄";
+export const shareText = "I made a Christmas tree! Leave me a little gift under it. I'll open it on Genna, 7 January. 🎄";
 
 /** @param {string} origin @param {string} slug */
 export const treeUrl = (origin, slug) => `${origin}/tree/${slug}`;

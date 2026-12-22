@@ -11,7 +11,7 @@ import { adminLogin, adminToken, makeAdmin, resetTotpStep } from '../helpers/adm
 import { startTestApp } from '../helpers/app.js';
 import { client, createTree, mint, placeGift } from '../helpers/http.js';
 
-const CHRISTMAS = '2026-12-25T12:00:00Z';
+const CHRISTMAS = '2027-01-07T12:00:00Z';
 
 describe('admin dashboard (Phase 5)', () => {
   let t;
@@ -35,7 +35,7 @@ describe('admin dashboard (Phase 5)', () => {
     tok = await adminToken(c);
   });
   after(async () => { await t.db.setNow(null); await t.stop(); });
-  // a failed test must not leave the next one on Christmas Day
+  // a failed test must not leave the next one on Genna
   afterEach(async () => { await t.db.setNow(null); });
 
   test('every new route is closed to visitors, owners and forged tokens', async () => {
@@ -159,7 +159,7 @@ describe('admin dashboard (Phase 5)', () => {
     assert.equal((await t.db.su.query('SELECT count(*)::int AS n FROM utt.gift_reports WHERE gift_id = $1', [bad.id])).rows[0].n, 1);
     const reportId = (await t.db.su.query('SELECT id FROM utt.gift_reports WHERE gift_id = $1', [bad.id])).rows[0].id;
     // moving the clock 8 days ends real sessions (30 minutes idle), so a
-    // second moderator signs in on Christmas Day itself
+    // second moderator signs in on Genna itself
     const xmod = await makeAdmin(t, 'dash.xmas');
     const xc = await signedIn(xmod);
     const xt = await adminToken(xc);

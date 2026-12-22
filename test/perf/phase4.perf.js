@@ -60,11 +60,11 @@ async function fill(treeId, n, { opened = false } = {}) {
            (ARRAY['classic_bow','satin','curly','star_bow'])[1 + i % 4], (ARRAY['none','stripes','dots','snowflakes','stars'])[1 + i % 5],
            sha256(i::text::bytea), sha256((i + 1)::text::bytea)
     FROM generate_series(1, $4) i`, [treeId, randomBytes(1040), randomBytes(60), n]);
-  if (opened) await su.query("UPDATE utt.gifts SET opened_at = '2026-12-25T00:00:00Z' WHERE tree_id = $1", [treeId]);
+  if (opened) await su.query("UPDATE utt.gifts SET opened_at = '2027-01-07T00:00:00Z' WHERE tree_id = $1", [treeId]);
 }
 
 // background: other trees in the database, so a tree's queries can't cheat by being alone
-await t.db.setNow('2026-12-17T12:00:00Z');
+await t.db.setNow('2026-12-30T12:00:00Z');
 await su.query(`INSERT INTO utt.trees (slug, display_name, theme, background, owner_key_hash, owner_timezone)
   SELECT 'bg' || lpad(i::text, 10, '0'), 'Background', 'classic', 'forest', sha256(i::text::bytea), 'UTC' FROM generate_series(1, 2000) i`);
 await su.query(`INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon)
@@ -125,7 +125,7 @@ for (const conc of [20, 50]) {
 say('');
 
 say('## Owner after the reveal (database functions, as the app role, over the pool)');
-await t.db.setNow('2026-12-25T12:00:00Z');
+await t.db.setNow('2027-01-07T12:00:00Z');
 say('| gifts | summary (reveal check + counts) | boxes page 1 | boxes last page | one gift | open one gift | memory book page 1 (all opened) | GET /my-tree/open |');
 say('|---:|---|---|---|---|---|---|---|');
 const { hashToken } = await import('../../src/security/crypto.js');
@@ -138,7 +138,7 @@ for (const n of SIZES) {
   const last = await time(REPEAT, () => t.store.ownerGiftBoxes(tok, 24, Math.max(0, total - 24)));
   const one = ids.length ? await time(ids.length, (i) => t.store.ownerGift(tok, ids[i])) : null;
   const open = ids.length ? await time(ids.length, (i) => t.store.ownerOpenGift(tok, ids[i])) : null;
-  await su.query("UPDATE utt.gifts SET opened_at = '2026-12-25T06:00:00Z' WHERE tree_id = $1 AND opened_at IS NULL", [trees[n].treeId]);
+  await su.query("UPDATE utt.gifts SET opened_at = '2027-01-07T06:00:00Z' WHERE tree_id = $1 AND opened_at IS NULL", [trees[n].treeId]);
   await su.query('VACUUM ANALYZE utt.gifts');
   const book = await time(REPEAT, () => t.store.ownerMemoryBook(tok, 12, 0));
   const pageT = await time(REPEAT, () => trees[n].c.get('/my-tree/open'));
@@ -147,7 +147,7 @@ for (const n of SIZES) {
 say('');
 
 say('## Moderation queue');
-await t.db.setNow('2026-12-26T12:00:00Z');
+await t.db.setNow('2027-01-08T12:00:00Z');
 const bigTree = trees[SIZES[SIZES.length - 1]];
 await su.query(`INSERT INTO utt.gift_reports (gift_id, tree_id, reason)
   SELECT g.id, g.tree_id, 'spam' FROM utt.gifts g WHERE g.tree_id = $1 LIMIT 1000`, [bigTree.treeId]);
@@ -170,7 +170,7 @@ for (const n of [...SIZES].reverse()) {
 say('');
 
 say('## Retention purge (P4-02 scenario: 2,000 trees × 100 gifts reach their deletion date)');
-await t.db.setNow('2026-12-17T12:00:00Z');
+await t.db.setNow('2026-12-30T12:00:00Z');
 await su.query(`INSERT INTO utt.trees (slug, display_name, theme, background, owner_key_hash, owner_timezone)
   SELECT 'pg' || lpad(i::text, 10, '0'), 'Purge', 'classic', 'forest', sha256(('p' || i)::text::bytea), 'UTC' FROM generate_series(1, 2000) i`);
 await su.query(`INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon, abuse_ref, request_hash)
@@ -179,7 +179,7 @@ await su.query(`INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, is
 await su.query('VACUUM ANALYZE utt.gifts');
 const gcount = (await su.query('SELECT count(*)::int n FROM utt.gifts')).rows[0].n;
 say(`gifts in the database before: ${gcount.toLocaleString('en-US')}`);
-for (const [when, label] of [['2026-12-18T12:01:00Z', 'day 1: submission fingerprints'], ['2027-01-17T12:01:00Z', 'day 30: network codes'], ['2027-03-31T00:00:01Z', '31 March: trees and gifts deleted']]) {
+for (const [when, label] of [['2026-12-31T12:01:00Z', 'day 1: submission fingerprints'], ['2027-01-30T12:01:00Z', 'day 30: network codes'], ['2027-03-31T00:00:01Z', '31 March: trees and gifts deleted']]) {
   await t.db.setNow(when);
   const calls = [];
   let more = true;

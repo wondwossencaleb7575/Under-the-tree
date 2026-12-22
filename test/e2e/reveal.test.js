@@ -1,4 +1,4 @@
-// Browser tests for Christmas morning (Phase 4): the countdown only informs,
+// Browser tests for Genna morning (Phase 4): the countdown only informs,
 // the server decides; a wrong phone clock reveals nothing; the owner can
 // unwrap gifts and read the memory book on a phone-sized screen.
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { startTestApp } from '../helpers/app.js';
 import { client, createTree, placeGift } from '../helpers/http.js';
 
 const BROWSER = process.env.E2E_BROWSER ?? 'chromium';
-const ADDIS = '2026-12-24T21:00:00Z';
+const ADDIS = '2027-01-06T21:00:00Z';
 const MSG = 'E2E-REVEAL-CANARY-7718';
 let t;
 let browser;
@@ -17,7 +17,7 @@ before(async () => {
   t = await startTestApp();
   const pw = await import('playwright');
   browser = await pw[BROWSER].launch();
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   const c = client(t.base);
   owner = { c, ...(await createTree(t, c)) };
   await placeGift(t, client(t.base), owner.slug, { message: MSG, sender_mode: 'signed', sender_name: 'Mimi' });
@@ -61,17 +61,17 @@ test('at zero the countdown asks the server, and keeps the gifts sealed until th
   assert.equal(await page.locator('[data-countdown]').count(), 0);
   assert.deepEqual(problems, []);
   await ctx.close();
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
 });
 
 test('a phone clock set to next year reveals nothing: the countdown follows the server clock', async () => {
   // 30 s past the hour, so the expected value isn't on a boundary: at exactly
   // 7 d 9 h, a browser that ticks at once (WebKit) rightly shows 8 h 59 m 59 s
-  await t.db.setNow('2026-12-17T12:00:30Z');
+  await t.db.setNow('2026-12-30T12:00:30Z');
   const { ctx, page, problems } = await newPage({ asOwner: true });
   await page.clock.install({ time: new Date('2027-06-01T00:00:00Z') });
   await page.goto(`${t.base}/my-tree`);
-  // 2026-12-17 12:00:30 UTC to 2026-12-24 21:00 UTC (Addis midnight) is 7 d 8 h 59 m 30 s
+  // 2026-12-30 12:00:30 UTC to 2027-01-06 21:00 UTC (Addis midnight) is 7 d 8 h 59 m 30 s
   assert.equal(await page.textContent('[data-cd="days"]'), '7');
   assert.equal(await page.textContent('[data-cd="hours"]'), '08');
   await page.waitForTimeout(1500);
@@ -85,7 +85,7 @@ test('a phone clock set to next year reveals nothing: the countdown follows the 
 });
 
 test('a phone clock set a year BACK, after the reveal: the server still opens the gifts; the countdown never hides them', async () => {
-  await t.db.setNow('2026-12-25T08:00:00Z');
+  await t.db.setNow('2027-01-07T08:00:00Z');
   const { ctx, page, problems } = await newPage({ asOwner: true, viewport: { width: 390, height: 844 } });
   await page.clock.install({ time: new Date('2025-12-01T00:00:00Z') });
   await page.goto(`${t.base}/my-tree`);
@@ -100,11 +100,11 @@ test('a phone clock set a year BACK, after the reveal: the server still opens th
   assert.ok(!(await page.content()).includes(MSG), 'a visitor page never shows the message');
   assert.deepEqual(problems, []);
   await ctx.close();
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
 });
 
 test('a phone clock set back, before the reveal: the countdown still counts to the SERVER\'s Christmas', async () => {
-  await t.db.setNow('2026-12-24T20:00:30Z'); // 59 m 30 s before midnight in Addis Ababa
+  await t.db.setNow('2027-01-06T20:00:30Z'); // 59 m 30 s before midnight in Addis Ababa
   const { ctx, page, problems } = await newPage();
   await page.clock.install({ time: new Date('2025-06-01T00:00:00Z') });
   await page.goto(`${t.base}/tree/${owner.slug}`);
@@ -114,7 +114,7 @@ test('a phone clock set back, before the reveal: the countdown still counts to t
   assert.ok(!(await page.content()).includes(MSG));
   assert.deepEqual(problems, []);
   await ctx.close();
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
 });
 
 test('the sealed page moves on to the gifts by itself once the server reaches the reveal', async () => {
@@ -130,8 +130,8 @@ test('the sealed page moves on to the gifts by itself once the server reaches th
   await ctx.close();
 });
 
-test('Christmas morning on a phone: open a gift, read it, find it in the memory book; nothing overflows', async () => {
-  await t.db.setNow('2026-12-25T07:00:00Z');
+test('Genna morning on a phone: open a gift, read it, find it in the memory book; nothing overflows', async () => {
+  await t.db.setNow('2027-01-07T07:00:00Z');
   const { ctx, page, problems } = await newPage({ asOwner: true, viewport: { width: 390, height: 844 } });
   await page.goto(`${t.base}/my-tree`);
   await page.click('a:has-text("Open your gifts")');

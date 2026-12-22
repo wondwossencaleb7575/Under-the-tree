@@ -1,4 +1,4 @@
-// Christmas morning: the owner opens their gifts (Phase 4).
+// Genna morning: the owner opens their gifts (Phase 4).
 //
 // Every page goes through revealGate(): the session cookie is checked in the
 // database, the tree comes from that session (never from the URL), and the

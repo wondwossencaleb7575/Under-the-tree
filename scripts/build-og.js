@@ -43,8 +43,8 @@ const ICON_CSS = `.icon{position:relative;width:180px;height:180px;overflow:hidd
 
 const app = express();
 app.use(express.static(path.join(ROOT, 'public')));
-app.get('/og-default', (_q, r) => r.send(page(`<div class="og">${scene(HERO_TREE, SAMPLE_BOXES)}<div class="og-copy"><p class="og-brand">Under the Tree</p><h1 class="display">Leave a little love under someone's tree.</h1><p>Sealed Christmas gifts, opened on Christmas Day.</p></div></div>`, OG_CSS)));
-app.get('/og-tree', (_q, r) => r.send(page(`<div class="og">${scene({ ...HERO_TREE, background: 'night_sky', theme: 'snowy' }, SAMPLE_BOXES.slice(0, 9))}<div class="og-copy"><p class="og-brand">Under the Tree</p><h1 class="display">A Christmas tree is waiting for your gift.</h1><p>Leave a message inside. It stays sealed until Christmas Day.</p></div></div>`, OG_CSS)));
+app.get('/og-default', (_q, r) => r.send(page(`<div class="og">${scene(HERO_TREE, SAMPLE_BOXES)}<div class="og-copy"><p class="og-brand">Under the Tree</p><h1 class="display">Leave a little love under someone's tree.</h1><p>Sealed Christmas gifts, opened on Genna, 7&nbsp;January.</p></div></div>`, OG_CSS)));
+app.get('/og-tree', (_q, r) => r.send(page(`<div class="og">${scene({ ...HERO_TREE, background: 'night_sky', theme: 'snowy' }, SAMPLE_BOXES.slice(0, 9))}<div class="og-copy"><p class="og-brand">Under the Tree</p><h1 class="display">A Christmas tree is waiting for your gift.</h1><p>Leave a message inside. It stays sealed until Genna, 7&nbsp;January.</p></div></div>`, OG_CSS)));
 app.get('/icon', (_q, r) => r.send(page(`<div class="icon">${scene(HERO_TREE, SAMPLE_BOXES.slice(0, 3))}</div>`, ICON_CSS)));
 
 const server = app.listen(0, '127.0.0.1');

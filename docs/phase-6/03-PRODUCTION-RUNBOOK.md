@@ -63,11 +63,12 @@ The app refuses to start in production if any required value is missing, a place
 
 ### 4. Whether database migrations are required
 
-**Yes, all four, once, on the new empty database:**
+**Yes, all five, once:**
 - `0001_init`
 - `0002_security`
 - `0003_integrity_reveal`
 - `0004_moderation_ops`
+- `0005_genna_reveal` (added 22 Dec): every tree opens at local midnight on **7 January 2027, Ethiopian Christmas (Genna)**, instead of 25 December 2026. On a database already at 0004 it is the only pending file: it moves any existing trees to the new date, and **refuses, changing nothing**, if any gift has been opened or any tree has reached its old reveal. `npm run migrate -- --dry-run` should list just this file.
 
 They are forward-only and checksummed, and a lock stops two runs from colliding. On an empty database nothing can be lost. Steps are in Part 2. **APPROVAL** is required before running them.
 
@@ -109,7 +110,7 @@ Decisions needed first, from the project owner:
 - the domain;
 - the Supabase plan and region (it decides the provider backups);
 - the Vercel plan;
-- who watches reports from 18 to 26 December.
+- who watches reports from launch to 8 January.
 
 ### Step 1: Secrets (trusted machine)
 
@@ -202,7 +203,7 @@ Follow the Phase 4 runbook, §3–4:
 
 Until this is done, backups are **NOT VERIFIED**.
 
-Cadence from now to 26 December: **every 6 hours**.
+Cadence from now to 8 January: **every 6 hours**.
 
 ---
 

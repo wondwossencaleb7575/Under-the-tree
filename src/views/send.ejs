@@ -12,7 +12,7 @@
   </div>
   <div class="builder-form">
     <h1 class="h1">Leave a gift for <%= tree.display_name %></h1>
-    <p class="lede-sm">Write something from the heart. Your gift stays sealed until Christmas Day, and nobody else who visits this tree can read it.</p>
+    <p class="lede-sm">Write something from the heart. Your gift stays sealed until Genna (7 January), and nobody else who visits this tree can read it.</p>
     <% if (errors.form) { %><p class="alert alert-error" role="alert"><%= errors.form %></p><% } else if (Object.keys(errors).length) { %><p class="alert alert-error" role="alert">Please check the highlighted fields.</p><% } %>
     <form class="form" method="post" action="/send/<%= tree.slug %>" novalidate data-once data-gift-form data-pow-bits="<%= powBits %>" data-pow-worker="<%= asset('/js/pow-worker.js') %>">
       <input type="hidden" name="pow" value="">
@@ -22,12 +22,12 @@
 
       <div class="field<%= errors.message ? ' has-error' : '' %>">
         <label class="label" for="message">Your message</label>
-        <textarea class="input message-input" id="message" name="message" rows="7" maxlength="1000" required placeholder="Write a memory, a wish, a thank you, or anything you'd like <%= tree.display_name %> to read on Christmas morning…" data-counter="1000" aria-describedby="message-counter<%= errors.message ? ' err-message' : '' %>"<% if (errors.message) { %> aria-invalid="true"<% } %>><%= values.message %></textarea>
+        <textarea class="input message-input" id="message" name="message" rows="7" maxlength="1000" required placeholder="Write a memory, a wish, a thank you, or anything you'd like <%= tree.display_name %> to read on Genna morning…" data-counter="1000" aria-describedby="message-counter<%= errors.message ? ' err-message' : '' %>"<% if (errors.message) { %> aria-invalid="true"<% } %>><%= values.message %></textarea>
         <p class="counter" id="message-counter" data-counter-for="message" aria-live="polite"><%= [...(values.message || '')].length %> / 1,000</p>
         <% if (errors.message) { %><p class="field-error" id="err-message"><%= errors.message %></p><% } %>
       </div>
 
-      <%- include('partials/choices', { ch: { name: 'category', legend: 'What kind of gift is it?', list: o.CATEGORIES, current: values.category, kind: 'pill', error: errors.category, hint: 'Only ' + tree.display_name + ' sees this, on Christmas Day.' } }) %>
+      <%- include('partials/choices', { ch: { name: 'category', legend: 'What kind of gift is it?', list: o.CATEGORIES, current: values.category, kind: 'pill', error: errors.category, hint: 'Only ' + tree.display_name + ' sees this, on Genna.' } }) %>
 
       <fieldset class="choice-group<%= errors.sender_mode || errors.sender_name ? ' has-error' : '' %>">
         <legend class="label">From</legend>
@@ -36,7 +36,7 @@
           <label class="choice"><input type="radio" name="sender_mode" value="anonymous"<%= values.sender_mode === 'anonymous' ? ' checked' : '' %> data-sender-mode><span class="choice-face"><span class="choice-label">Send anonymously</span></span></label>
         </div>
         <div class="field sender-name" data-sender-name>
-          <label class="label" for="sender_name">Your name <span class="muted">(shown to <%= tree.display_name %> on Christmas Day)</span></label>
+          <label class="label" for="sender_name">Your name <span class="muted">(shown to <%= tree.display_name %> on Genna)</span></label>
           <input class="input" id="sender_name" name="sender_name" type="text" maxlength="40" autocomplete="nickname" value="<%= values.sender_name %>"<% if (errors.sender_name) { %> aria-invalid="true" aria-describedby="err-sender_name"<% } %>>
         </div>
         <p class="hint" data-anon-note>Anonymous gifts are stored without any name.</p>
@@ -50,7 +50,7 @@
       <%- include('partials/choices', { ch: { name: 'ribbon', legend: 'Ribbon', list: o.RIBBONS, current: values.ribbon, kind: 'ribbon', error: errors.ribbon } }) %>
       <%- include('partials/choices', { ch: { name: 'pattern', legend: 'Pattern', list: o.PATTERNS, current: values.pattern, kind: 'pattern', error: errors.pattern } }) %>
 
-      <p class="hint">Once placed, your gift <strong>can't be edited or taken back</strong>. <%= tree.display_name %> can open it from midnight on 25 December in their timezone.</p>
+      <p class="hint">Once placed, your gift <strong>can't be edited or taken back</strong>. <%= tree.display_name %> can open it from midnight on 7 January in their timezone.</p>
       <p class="hint">Please be kind. Messages that harass or threaten someone break our <a class="link" href="/terms">Terms</a>. <a class="link" href="/safety">Safety</a></p>
       <button class="btn btn-gold btn-lg btn-block" type="submit" data-busy-label="Placing your gift…">Place Gift</button>
     </form>

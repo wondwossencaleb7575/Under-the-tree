@@ -14,7 +14,7 @@
       <% if (timing.revealed) { %>
         <p class="lede-sm">Merry Christmas! These gifts are ready for <%= tree.display_name %> to open.</p>
       <% } else { %>
-        <%- include('partials/countdown', { cd: { ...timing, label: 'Opens on Christmas Day in', statusUrl: `/api/trees/${tree.slug}` } }) %>
+        <%- include('partials/countdown', { cd: { ...timing, label: 'Opens on Genna in', statusUrl: `/api/trees/${tree.slug}` } }) %>
       <% } %>
       <div class="cta-row">
         <% if (timing.accepting) { %><a class="btn btn-gold btn-lg" href="/send/<%= tree.slug %>">Leave a Gift</a><% } %>

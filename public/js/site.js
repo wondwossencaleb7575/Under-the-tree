@@ -68,7 +68,7 @@
   // server whether the reveal has really been reached before showing it (P4-12).
   $$('[data-countdown]').forEach((el) => {
     let skew = Date.parse(el.dataset.serverNow) - Date.now();
-    const reveal = el.hasAttribute('data-local-christmas') ? new Date(2026, 11, 25, 0, 0, 0).getTime() : Date.parse(el.dataset.revealAt);
+    const reveal = el.hasAttribute('data-local-christmas') ? new Date(2027, 0, 7, 0, 0, 0).getTime() : Date.parse(el.dataset.revealAt);
     if (!Number.isFinite(reveal) || !Number.isFinite(skew)) return;
     const statusUrl = el.dataset.statusUrl;
     const refreshTo = el.dataset.refreshTo;

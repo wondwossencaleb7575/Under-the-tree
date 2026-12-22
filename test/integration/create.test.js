@@ -36,7 +36,7 @@ test('creating a tree: 201, owner cookie, recovery key shown once, verifier stor
   const { rows } = await t.db.su.query('SELECT * FROM utt.trees WHERE id = $1', [treeId]);
   const row = rows[0];
   assert.deepEqual(row.owner_key_hash, hashOwnerKey(t.config.ownerKeyPepper, normalizeRecoveryKey(key)));
-  assert.equal(row.reveal_at.toISOString(), '2026-12-24T21:00:00.000Z');
+  assert.equal(row.reveal_at.toISOString(), '2027-01-06T21:00:00.000Z');
   assert.equal(row.theme, 'snowy');
   assert.equal(row.topper, 'angel');
   const dump = JSON.stringify(row);
@@ -65,7 +65,7 @@ test('ownership fields, slug and reveal time cannot be supplied by the client (m
   const { rows } = await t.db.su.query('SELECT status, reveal_at, key_confirmed_at, id FROM utt.trees WHERE id = $1', [treeId]);
   assert.equal(rows[0].status, 'active');
   assert.equal(rows[0].key_confirmed_at, null);
-  assert.equal(rows[0].reveal_at.toISOString(), '2026-12-24T21:00:00.000Z');
+  assert.equal(rows[0].reveal_at.toISOString(), '2027-01-06T21:00:00.000Z');
   assert.notEqual(rows[0].id, '00000000-0000-4000-8000-000000000000');
 });
 

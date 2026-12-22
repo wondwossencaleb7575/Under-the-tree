@@ -116,8 +116,8 @@ export async function runChecks(c, opts = {}) {
 
   // 8. data integrity and the reveal (Phase 4). Counts only, never rows.
   const [drift] = await q(`SELECT count(*)::int AS n FROM utt.trees t
-                            WHERE t.reveal_at IS DISTINCT FROM make_timestamptz(2026, 12, 25, 0, 0, 0, t.owner_timezone)`);
-  check('every reveal time is local midnight, 25 Dec 2026, under this server\'s time-zone data (P4-14)', drift.n === 0,
+                            WHERE t.reveal_at IS DISTINCT FROM make_timestamptz(2027, 1, 7, 0, 0, 0, t.owner_timezone)`);
+  check('every reveal time is local midnight, 7 Jan 2027 (Genna), under this server\'s time-zone data (P4-14)', drift.n === 0,
     drift.n ? `${drift.n} tree(s) differ: time-zone rules changed since they were stored; see the backup runbook` : undefined);
   const [unknownTz] = await q(`SELECT count(*)::int AS n FROM utt.trees t
                                 WHERE NOT EXISTS (SELECT 1 FROM utt.allowed_timezones z WHERE z.name = t.owner_timezone)

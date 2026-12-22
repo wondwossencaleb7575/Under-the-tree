@@ -44,12 +44,12 @@ describe('database rules (migration 0001, as utt_app)', () => {
 
   before(async () => {
     db = await createTestDb();
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     app = await appClient(db);
     treeA = await insertTree(app, { slug: 'aaaaaaaaaaaa', keyHash: keyA });
     treeB = await insertTree(app, { slug: 'bbbbbbbbbbbb', tz: 'America/New_York', name: 'Sara' });
     await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3),($4,$5,$3)', [
-      treeA.id, tokA, '2027-02-01T00:00:00Z', treeB.id, tokB,
+      treeA.id, tokA, '2027-02-14T00:00:00Z', treeB.id, tokB,
     ]);
   });
   after(async () => {
@@ -60,7 +60,7 @@ describe('database rules (migration 0001, as utt_app)', () => {
   test('C01 every allowlisted zone yields a reveal inside the CHECK bounds', async () => {
     const { rows } = await db.su.query(`
       SELECT count(*)::int AS n,
-             bool_and(make_timestamptz(2026,12,25,0,0,0,name) BETWEEN '2026-12-24 10:00+00' AND '2026-12-25 12:00+00') AS ok
+             bool_and(make_timestamptz(2027,1,7,0,0,0,name) BETWEEN '2027-01-06 10:00+00' AND '2027-01-07 12:00+00') AS ok
       FROM utt.allowed_timezones`);
     assert.ok(rows[0].n > 400);
     assert.equal(rows[0].ok, true);
@@ -74,9 +74,9 @@ describe('database rules (migration 0001, as utt_app)', () => {
     assert.deepEqual(rows, []);
   });
 
-  test('C03/C04 reveal_at is midnight on 25 Dec in the owner timezone', async () => {
-    assert.equal(treeA.reveal_at.toISOString(), '2026-12-24T21:00:00.000Z');
-    assert.equal(treeB.reveal_at.toISOString(), '2026-12-25T05:00:00.000Z');
+  test('C03/C04 reveal_at is midnight on 7 Jan (Genna) in the owner timezone', async () => {
+    assert.equal(treeA.reveal_at.toISOString(), '2027-01-06T21:00:00.000Z');
+    assert.equal(treeB.reveal_at.toISOString(), '2027-01-07T05:00:00.000Z');
   });
 
   test('C05 a POSIX timezone is rejected on insert', async () => {
@@ -86,7 +86,7 @@ describe('database rules (migration 0001, as utt_app)', () => {
   test('C06 the app role cannot write reveal_at (insert or update)', async () => {
     await expectPgError(
       app.query(`INSERT INTO utt.trees (slug, display_name, theme, background, owner_key_hash, owner_timezone, reveal_at)
-                 VALUES ('dddddddddddd','X','classic','forest',$1,'UTC','2026-12-17')`, [randomBytes(32)]),
+                 VALUES ('dddddddddddd','X','classic','forest',$1,'UTC','2026-12-30')`, [randomBytes(32)]),
       '42501',
     );
     await expectPgError(app.query(`UPDATE utt.trees SET reveal_at = now()`), '42501');
@@ -148,7 +148,7 @@ describe('database rules (migration 0001, as utt_app)', () => {
     const { rows } = await app.query(`SELECT display_name, theme, owner_timezone, reveal_at FROM utt.trees WHERE id = $1`, [treeB.id]);
     assert.deepEqual(
       { ...rows[0], reveal_at: rows[0].reveal_at.toISOString() },
-      { display_name: 'Sara B', theme: 'fantasy', owner_timezone: 'Europe/London', reveal_at: '2026-12-25T00:00:00.000Z' },
+      { display_name: 'Sara B', theme: 'fantasy', owner_timezone: 'Europe/London', reveal_at: '2027-01-07T00:00:00.000Z' },
     );
     const a = await app.query(`SELECT display_name FROM utt.trees WHERE id = $1`, [treeA.id]);
     assert.equal(a.rows[0].display_name, 'Abebe');
@@ -176,7 +176,7 @@ describe('database rules (migration 0001, as utt_app)', () => {
     const tok = h('long-session');
     await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [treeA.id, tok, '2030-01-01']);
     const { rows } = await db.su.query('SELECT expires_at FROM utt.owner_sessions WHERE token_hash = $1', [tok]);
-    assert.equal(rows[0].expires_at.toISOString(), '2027-02-15T12:00:00.000Z');
+    assert.equal(rows[0].expires_at.toISOString(), '2027-02-28T12:00:00.000Z');
   });
 
   test('C14 sealed: nothing comes out on 17 Dec', async () => {
@@ -185,7 +185,7 @@ describe('database rules (migration 0001, as utt_app)', () => {
   });
 
   test('C15/C16 sealed one second before Addis midnight, and gifts still accepted', async () => {
-    await db.setNow('2026-12-24T20:59:59Z');
+    await db.setNow('2027-01-06T20:59:59Z');
     const { rows } = await app.query('SELECT * FROM utt.owner_open_gifts($1, 50, 0)', [tokA]);
     assert.equal(rows.length, 0);
     const ins = await insertGift(app, treeA.id, { anonymous: false, name: bytes(40, 2) });
@@ -193,7 +193,7 @@ describe('database rules (migration 0001, as utt_app)', () => {
   });
 
   test('C17-C20 opens at Addis midnight, own tree only, anonymous gifts have no sender', async () => {
-    await db.setNow('2026-12-24T21:00:00Z');
+    await db.setNow('2027-01-06T21:00:00Z');
     const a = await app.query('SELECT * FROM utt.owner_open_gifts($1, 50, 0)', [tokA]);
     const { rows: count } = await db.su.query(`SELECT count(*)::int AS n FROM utt.gifts WHERE tree_id = $1`, [treeA.id]);
     assert.equal(a.rows.length, count[0].n);
@@ -209,7 +209,7 @@ describe('database rules (migration 0001, as utt_app)', () => {
   });
 
   test('suspended trees refuse gifts', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     await db.su.query(`UPDATE utt.trees SET status = 'suspended' WHERE id = $1`, [treeB.id]);
     await expectPgError(insertGift(app, treeB.id), '55000');
     await db.su.query(`UPDATE utt.trees SET status = 'active' WHERE id = $1`, [treeB.id]);
@@ -217,30 +217,30 @@ describe('database rules (migration 0001, as utt_app)', () => {
 
   test('C22 sign-out revokes the session', async () => {
     const tok = h('to-sign-out');
-    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [treeA.id, tok, '2027-01-01']);
+    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [treeA.id, tok, '2027-01-14']);
     assert.equal((await app.query('SELECT utt.owner_sign_out($1) AS r', [tok])).rows[0].r, true);
     assert.equal((await app.query('SELECT * FROM utt.owner_session($1)', [tok])).rows.length, 0);
   });
 
   test('C23/C24 recovery: correct key hash starts a session, wrong one does not', async () => {
     const tok = h('recovered');
-    const ok = await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [keyA, tok, '2027-01-01']);
+    const ok = await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [keyA, tok, '2027-01-14']);
     assert.equal(ok.rows[0].t, treeA.id);
-    const bad = await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [h('wrong'), h('x'), '2027-01-01']);
+    const bad = await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [h('wrong'), h('x'), '2027-01-14']);
     assert.equal(bad.rows[0].t, null);
   });
 
   test('key rotation: old key stops working, other sessions are revoked, caller stays', async () => {
     const other = h('other-device');
-    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [treeA.id, other, '2027-01-01']);
+    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [treeA.id, other, '2027-01-14']);
     const newKey = h('recovery-key-a-2');
     // migration 0002: rotation goes through owner_replace_key (the old function is no longer granted)
     await expectPgError(app.query('SELECT utt.owner_rotate_key($1,$2) AS r', [tokA, newKey]), '42501');
     assert.equal((await app.query('SELECT utt.owner_replace_key($1,$2,NULL) AS r', [tokA, newKey])).rows[0].r, 'ok');
-    assert.equal((await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [keyA, h('y'), '2027-01-01'])).rows[0].t, null);
+    assert.equal((await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [keyA, h('y'), '2027-01-14'])).rows[0].t, null);
     assert.equal((await app.query('SELECT * FROM utt.owner_session($1)', [other])).rows.length, 0);
     assert.equal((await app.query('SELECT * FROM utt.owner_session($1)', [tokA])).rows.length, 1);
-    assert.equal((await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [newKey, h('z'), '2027-01-01'])).rows[0].t, treeA.id);
+    assert.equal((await app.query('SELECT utt.owner_recover($1,$2,$3) AS t', [newKey, h('z'), '2027-01-14'])).rows[0].t, treeA.id);
   });
 
   test('confirm key saved flips only the session tree', async () => {
@@ -295,7 +295,7 @@ describe('mutation checks: the tests above fail when a rule is removed', () => {
     const db = await createTestDb({ mutate: sql });
     const app = await appClient(db);
     try {
-      await db.setNow('2026-12-17T12:00:00Z');
+      await db.setNow('2026-12-30T12:00:00Z');
       await fn(db, app);
     } finally {
       await app.end();
@@ -312,7 +312,7 @@ describe('mutation checks: the tests above fail when a rule is removed', () => {
   test('M2 removing the timezone allowlist check lets XXX-20 through (caught by CHECK bounds)', async () => {
     await withMutation(
       `CREATE OR REPLACE FUNCTION utt.trees_set_reveal() RETURNS trigger LANGUAGE plpgsql AS $$
-       BEGIN NEW.reveal_at := make_timestamptz(2026,12,25,0,0,0,NEW.owner_timezone); RETURN NEW; END $$;`,
+       BEGIN NEW.reveal_at := make_timestamptz(2027,1,7,0,0,0,NEW.owner_timezone); RETURN NEW; END $$;`,
       async (_db, app) => {
         // Without the allowlist, the CHECK constraint is the remaining defence: 23514 instead of 22023.
         await expectPgError(insertTree(app, { slug: 'eeeeeeeeeeee', tz: 'XXX-20' }), '23514');
@@ -341,7 +341,7 @@ describe('mutation checks: the tests above fail when a rule is removed', () => {
       async (_db, app) => {
         const t = await insertTree(app, { slug: 'gggggggggggg' });
         const tok = h('m4');
-        await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [t.id, tok, '2027-01-01']);
+        await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [t.id, tok, '2027-01-14']);
         await insertGift(app, t.id);
         const { rows } = await app.query('SELECT * FROM utt.owner_open_gifts($1, 50, 0)', [tok]);
         assert.equal(rows.length, 1); // C14 would fail

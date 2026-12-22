@@ -29,7 +29,7 @@
 
 <div class="field<%= e.timezone ? ' has-error' : '' %>">
   <label class="label" for="timezone">Your timezone</label>
-  <p class="hint" id="tz-hint">Your gifts open at midnight on 25 December in this timezone.</p>
+  <p class="hint" id="tz-hint">Your gifts open at midnight on 7 January, Ethiopian Christmas (Genna), in this timezone.</p>
   <% if (tf.timezoneLocked) { %>
     <input type="hidden" name="timezone" value="<%= tf.currentTimezone %>">
     <p class="input input-static" id="timezone"><%= tf.currentTimezone.replaceAll('_', ' ') %></p>

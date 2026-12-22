@@ -18,8 +18,8 @@ async function expectPgError(promise, code, hint) {
 
 let slugN = 0;
 const nextSlug = () => `m${String(slugN++).padStart(11, '0')}`.replace(/[ilou]/g, '0');
-const BEFORE = '2026-12-17T12:00:00Z';
-const CHRISTMAS_MORNING = '2026-12-25T09:00:00Z'; // Addis opened at 21:00Z on the 24th; Pago Pago opens at 11:00Z
+const BEFORE = '2026-12-30T12:00:00Z';
+const CHRISTMAS_MORNING = '2027-01-07T09:00:00Z'; // Addis opened at 21:00Z on the 24th; Pago Pago opens at 11:00Z
 
 async function newTree(app, { tz = 'Africa/Addis_Ababa', name = 'Owner' } = {}) {
   const { rows } = await app.query(
@@ -28,7 +28,7 @@ async function newTree(app, { tz = 'Africa/Addis_Ababa', name = 'Owner' } = {}) 
     [nextSlug(), name, randomBytes(32), tz],
   );
   const token = randomBytes(32);
-  await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [rows[0].id, token, '2027-02-01T00:00:00Z']);
+  await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [rows[0].id, token, '2027-02-14T00:00:00Z']);
   return { ...rows[0], token };
 }
 
@@ -209,7 +209,7 @@ describe('Phase 5 database rules (migration 0004, as utt_app)', () => {
 
   // ------------------------------------------------------------ maintenance
   test('MT1 maintenance refuses new trees and gifts in the database; nothing is opened early; audited', async () => {
-    await db.setNow('2026-12-24T20:59:59Z'); // one second before Addis midnight
+    await db.setNow('2027-01-06T20:59:59Z'); // one second before Addis midnight
     const t = await newTree(app);
     const g = await newGift(app, t.id);
     const s = await adminSession();
@@ -289,18 +289,18 @@ describe('Phase 5 database rules (migration 0004, as utt_app)', () => {
   });
 
   test('A4 the daily purge folds past days into one row per event, keeping the totals', async () => {
-    await db.setNow('2026-12-18T10:00:00Z');
+    await db.setNow('2026-12-31T10:00:00Z');
     const t = await newTree(app);
     for (let i = 0; i < 3; i++) await newGift(app, t.id);
     const rowsFor = async (day) => (await db.su.query("SELECT count(*)::int AS n, coalesce(sum(count),0)::int AS total FROM utt.daily_metrics WHERE day = $1 AND metric = 'gift_accepted'", [day])).rows[0];
-    const before = await rowsFor('2026-12-18');
+    const before = await rowsFor('2026-12-31');
     assert.ok(before.n >= 3, 'one row per counted statement');
     await app.query('SELECT utt.purge_expired()');
-    assert.equal((await rowsFor('2026-12-18')).n, before.n, "today's rows are left alone");
-    await db.setNow('2026-12-19T00:05:00Z');
+    assert.equal((await rowsFor('2026-12-31')).n, before.n, "today's rows are left alone");
+    await db.setNow('2027-01-01T00:05:00Z');
     const r = (await one('SELECT utt.purge_expired() AS r')).r;
     assert.ok(r.metrics_compacted >= 1);
-    const after = await rowsFor('2026-12-18');
+    const after = await rowsFor('2026-12-31');
     assert.deepEqual(after, { n: 1, total: before.total }, 'one row, same total');
     await db.setNow(BEFORE);
   });
@@ -327,9 +327,9 @@ describe('Phase 5 database rules (migration 0004, as utt_app)', () => {
     await expectPgError(app.query("SELECT utt.record_error(500, 'Bad Code!', '/x', $1)", [randomUUID()]), '23514');
     await expectPgError(app.query('SELECT * FROM utt.error_events'), '42501');
     const errorsBefore = await metric('server_error');
-    await db.setNow('2026-12-17T13:00:00Z');
+    await db.setNow('2026-12-30T13:00:00Z');
     for (let i = 0; i < 305; i += 1) await app.query("SELECT utt.record_error(500, 'server_error', 'unmatched', $1)", [randomUUID()]);
-    const n = (await db.su.query("SELECT count(*)::int AS n FROM utt.error_events WHERE created_at = '2026-12-17T13:00:00Z'")).rows[0].n;
+    const n = (await db.su.query("SELECT count(*)::int AS n FROM utt.error_events WHERE created_at = '2026-12-30T13:00:00Z'")).rows[0].n;
     assert.equal(n, 300, 'stored up to the cap');
     assert.equal(await metric('server_error') - errorsBefore, 305, 'but every one is counted');
   });
@@ -433,9 +433,9 @@ describe('Phase 5 database rules (migration 0004, as utt_app)', () => {
 
   // ------------------------------------------------------------ retention, privileges
   test('X1 the purge removes error records after 30 days and the daily counts on 31 March 2027', async () => {
-    await db.setNow('2027-01-20T00:00:00Z');
+    await db.setNow('2027-02-02T00:00:00Z');
     await app.query('SELECT utt.purge_expired()');
-    assert.equal((await db.su.query("SELECT count(*)::int AS n FROM utt.error_events WHERE created_at < '2026-12-21'")).rows[0].n, 0);
+    assert.equal((await db.su.query("SELECT count(*)::int AS n FROM utt.error_events WHERE created_at < '2027-01-03'")).rows[0].n, 0);
     assert.ok((await db.su.query('SELECT count(*)::int AS n FROM utt.daily_metrics')).rows[0].n > 0, 'counts kept until the end date');
     await db.setNow('2027-03-31T00:00:01Z');
     let more = true;

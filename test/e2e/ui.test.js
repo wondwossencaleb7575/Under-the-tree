@@ -88,7 +88,7 @@ test('full journey in a phone-sized browser: create, preview matches saved tree,
     assert.match(await page.textContent('.share [data-copy-status]'), /copied|copy/i);
   }
   const wa = await page.getAttribute('.btn-whatsapp', 'href');
-  assert.equal(decodeURIComponent(wa.replace('https://wa.me/?text=', '')), `I made a Christmas tree! Leave me a little gift under it. Open it on Christmas Day. 🎄 ${link}`);
+  assert.equal(decodeURIComponent(wa.replace('https://wa.me/?text=', '')), `I made a Christmas tree! Leave me a little gift under it. I'll open it on Genna, 7 January. 🎄 ${link}`);
   const qr = await page.request.get(`${link.replace(/^https?:\/\/[^/]+/, t.base)}/qr.svg`);
   assert.equal(qr.status(), 200);
   assert.match(qr.headers()['content-type'], /image\/svg\+xml/);
@@ -127,7 +127,7 @@ test('full journey in a phone-sized browser: create, preview matches saved tree,
   await v.page.waitForTimeout(1100);
   await v.page.click('button:has-text("Place Gift")');
   await v.page.waitForURL(/\/placed\?box=rectangle\.pink\.satin\.stripes$/);
-  assert.equal((await v.page.textContent('h1')).trim(), "Your gift is under the tree. They'll open it on Christmas Day.");
+  assert.equal((await v.page.textContent('h1')).trim(), "Your gift is under the tree. They'll open it on Genna, 7 January.");
   await v.page.click("text=Back to Meron's tree");
   await v.page.waitForURL(`${t.base}/tree/${slug}`);
   assert.match(await v.page.textContent('[data-gift-count]'), /1\s+sealed gift\b/);

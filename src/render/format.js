@@ -1,8 +1,8 @@
 // Display helpers: timezone list for the picker, and date formatting.
 
-const REVEAL_PROBE = new Date('2026-12-24T12:00:00Z');
+const REVEAL_PROBE = new Date('2027-01-06T12:00:00Z');
 
-/** "UTC+03:00" style offset of a zone on Christmas Eve 2026. @param {string} tz */
+/** "UTC+03:00" style offset of a zone on the eve of Genna 2027. @param {string} tz */
 export function offsetLabel(tz) {
   try {
     const part = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' })

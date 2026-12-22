@@ -176,7 +176,7 @@ Everything is in [03-PRODUCTION-RUNBOOK.md](03-PRODUCTION-RUNBOOK.md).
 6. Create the Vercel project; set the Production environment variables; approve the deployment.
 7. DNS records for the domain, by the owner or with explicit approval.
 8. Before announcing: post-deployment verification (runbook Part 3) and a real backup **and restore** into a separate project.
-9. Name who watches reports and errors from launch to 26 December.
+9. Name who watches reports and errors from launch to 8 January.
 
 ## H. Remaining issues
 
@@ -194,7 +194,7 @@ Everything is in [03-PRODUCTION-RUNBOOK.md](03-PRODUCTION-RUNBOOK.md).
 | M3 | Medium | Transaction pooler and the per-connection `statement_timeout`: unverified | Check after migrating | Runbook Step 3 |
 | M4 | Medium | The privacy policy doesn't name the hosting providers or data location | No (recommended) | Edit text once the region is chosen |
 | M5 | Medium | No screen-reader pass with real assistive technology | No | Manual test (VoiceOver, TalkBack, NVDA) |
-| M6 | Medium | Nobody named to watch reports from 18 to 26 Dec | Operational | Owner |
+| M6 | Medium | Nobody named to watch reports from launch to 8 Jan | Operational | Owner |
 | L1 | Low | With JavaScript off, a fast double-click on Create can make 2 trees | No | Optional |
 | L2 | Low | Admin overview grows linearly (274 ms at 50,000 trees) | No | Optional |
 | L3 | Low | A purge batch started at ~8 s on a very slow database could be cut off at Vercel's 10 s; it rolls back and the next run continues | No | None needed |
@@ -269,3 +269,26 @@ The third critical item found in this phase, Safari (C2), is **resolved**. CI is
 2. after an approved deployment, the backup and restore drill passes.
 
 Before announcing, it would still carry the High and Medium items above as **documented limitations**. The most important are the legal review and naming who watches reports.
+
+---
+
+## K. Change after the report: gifts open on Genna (22 December)
+
+**Decision (owner, 18–22 Dec):** every tree opens on **Ethiopian Christmas (Genna), 7 January 2027**, at midnight in the owner's timezone. It is one date for everyone; owners don't choose. The rules stay the same: the database computes the reveal from its own clock and the tree's IANA zone, and the client's time is never trusted.
+
+**What changed:**
+- **Migration `0005_genna_reveal.sql`** (forward-only):
+  - the reveal trigger computes 7 January 2027;
+  - the reveal-window CHECK moves by 13 days, from 6 Jan 10:00 UTC (UTC+14) to 7 Jan 12:00 UTC;
+  - trees that already exist are moved to the new date;
+  - it refuses, and changes nothing, if a gift was opened or a tree reached its old reveal.
+- **The app:** the landing-page countdown, the browser countdown and the timezone-offset probe; the wording on every page, including privacy, terms and help (their "last updated" is now 22 December 2026); the share text; the two share images (regenerated).
+- **`check-prod-db`** checks for local midnight on 7 January 2027.
+- **Unchanged:** the deletion date (31 March 2027) and every security control.
+
+**Evidence (22 Dec):**
+- **`npm test`: 301/301.** Every test time tied to the reveal was moved by exactly 13 days, so each test keeps its meaning.
+- **`test/sql/genna-migration.test.js` (new)** applies 0005 on top of a 0004 database that holds trees in Kiritimati, Addis Ababa, New York and Midway. All four move to local midnight on 7 January. Both refusal cases roll back completely. Deliberately breaking the migration (trigger left off, brake removed) makes it fail.
+- **Browser tests in Chromium: 44/44.** This includes the two-browser acceptance run and the 6-size device sweep.
+
+**Production:** run `npm run migrate -- --dry-run`, which should list only `0005_genna_reveal.sql`, then `npm run migrate`, then `npm run check-prod-db`. Running the migration on production needs the owner's approval, as before.

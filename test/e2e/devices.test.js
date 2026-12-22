@@ -26,7 +26,7 @@ before(async () => {
   t = await startTestApp();
   const pw = await import('playwright');
   browser = await pw[BROWSER].launch();
-  await t.db.setNow('2026-12-18T10:00:00Z');
+  await t.db.setNow('2026-12-31T10:00:00Z');
   const c = client(t.base);
   owner = { c, ...(await createTree(t, c, { display_name: 'Abebech Woldemariam', greeting: 'A long greeting to check wrapping on narrow screens: Merry Christmas to all of you!' })) };
   await placeGift(t, client(t.base), owner.slug, { message: 'Device sweep gift with a fairly long line of text that must wrap cleanly on every screen size we test.', sender_mode: 'signed', sender_name: 'Tsion' });
@@ -115,11 +115,11 @@ test('six screen sizes, before the reveal: public, sender and owner pages', asyn
 });
 
 test('six screen sizes, after the reveal: the gift list, a gift and the memory book', async () => {
-  await t.db.setNow('2026-12-25T08:00:00Z');
+  await t.db.setNow('2027-01-07T08:00:00Z');
   // open one gift through the real endpoint so the memory book has an entry
   const { mint } = await import('../helpers/http.js');
   assert.equal((await owner.c.post(`/my-tree/open/${giftId}`, { form: { form_token: mint(t.config, 'open', owner.treeId) } })).status, 303);
   const failures = await sweep(['/my-tree', '/my-tree/open', `/my-tree/open/${giftId}`, '/my-tree/memories', `/tree/${owner.slug}`], {});
   assert.deepEqual(failures, []);
-  await t.db.setNow('2026-12-18T10:00:00Z');
+  await t.db.setNow('2026-12-31T10:00:00Z');
 });

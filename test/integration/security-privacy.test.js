@@ -49,7 +49,7 @@ test('before the reveal: no page, API or owner reader returns gift content, to a
 });
 
 test('after the reveal: each owner reads only their own tree, decrypted; anonymous gifts carry no sender', async () => {
-  await t.db.setNow('2026-12-25T12:00:00Z');
+  await t.db.setNow('2027-01-07T12:00:00Z');
   const a = await openGiftsForOwner({ config: t.config, store: t.store }, sessionOf(alice.c, alice));
   assert.deepEqual(a.map((g) => g.message).sort(), [MSG_A1, MSG_A2]);
   const anon = a.find((g) => g.message === MSG_A1);
@@ -68,7 +68,7 @@ test('after the reveal: each owner reads only their own tree, decrypted; anonymo
 });
 
 test('manipulated identities fail closed: another tree id cannot decrypt, a forged session reads nothing', async () => {
-  await t.db.setNow('2026-12-25T12:00:00Z');
+  await t.db.setNow('2027-01-07T12:00:00Z');
   // Bob's session paired with Alice's tree id: rows are Bob's, and the AAD check refuses them
   await assert.rejects(openGiftsForOwner({ config: t.config, store: t.store }, { treeId: alice.treeId, tokenHash: hashToken(bob.c.jar.get('utt_s')) }));
   // a forged or revoked session gets no rows at all
@@ -82,26 +82,26 @@ test('manipulated identities fail closed: another tree id cannot decrypt, a forg
 
 test('reveal is per owner timezone, from the database clock (Addis opens, Pago Pago still sealed)', async () => {
   // Addis Ababa (UTC+3) opened at 21:00 UTC on the 24th; Pago Pago (UTC-11) opens at 11:00 UTC on the 25th
-  await t.db.setNow('2026-12-24T21:00:00Z');
+  await t.db.setNow('2027-01-06T21:00:00Z');
   assert.equal((await openGiftsForOwner({ config: t.config, store: t.store }, sessionOf(alice.c, alice))).length, 2);
-  await t.db.setNow('2026-12-24T20:59:59.999Z');
+  await t.db.setNow('2027-01-06T20:59:59.999Z');
   assert.equal((await openGiftsForOwner({ config: t.config, store: t.store }, sessionOf(alice.c, alice))).length, 0, '1 ms before midnight');
-  await t.db.setNow('2026-12-25T10:59:59Z');
+  await t.db.setNow('2027-01-07T10:59:59Z');
   assert.equal((await openGiftsForOwner({ config: t.config, store: t.store }, sessionOf(pago.c, pago))).length, 0);
-  await t.db.setNow('2026-12-25T11:00:00Z');
+  await t.db.setNow('2027-01-07T11:00:00Z');
   assert.equal((await openGiftsForOwner({ config: t.config, store: t.store }, sessionOf(pago.c, pago))).length, 1);
   // the browser's clock plays no part: no request field changes any of this
   await t.db.setNow(null);
 });
 
-test('midnight on 25 December in zones with daylight saving, half-hours and +14', async () => {
+test('midnight on 7 January in zones with daylight saving, half-hours and +14', async () => {
   const cases = {
-    'America/New_York': '2026-12-25T05:00:00.000Z', // EST in December
-    'Australia/Sydney': '2026-12-24T13:00:00.000Z', // AEDT (summer time) in December
-    'Asia/Kathmandu': '2026-12-24T18:15:00.000Z', // +05:45
-    'Pacific/Kiritimati': '2026-12-24T10:00:00.000Z', // +14, the first midnight on Earth
-    'America/St_Johns': '2026-12-25T03:30:00.000Z', // -03:30
-    UTC: '2026-12-25T00:00:00.000Z',
+    'America/New_York': '2027-01-07T05:00:00.000Z', // EST in January
+    'Australia/Sydney': '2027-01-06T13:00:00.000Z', // AEDT (summer time) in January
+    'Asia/Kathmandu': '2027-01-06T18:15:00.000Z', // +05:45
+    'Pacific/Kiritimati': '2027-01-06T10:00:00.000Z', // +14, the first midnight on Earth
+    'America/St_Johns': '2027-01-07T03:30:00.000Z', // -03:30
+    UTC: '2027-01-07T00:00:00.000Z',
   };
   for (const [tz, iso] of Object.entries(cases)) {
     const o = await createTree(t, client(t.base), { timezone: tz });

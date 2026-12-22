@@ -1,7 +1,7 @@
 // Phase 6: the reveal boundary matrix over HTTP. For trees in four timezones
 // (+14, daylight saving in the south, +3, daylight-saving-free -5), at one
-// second before, the exact instant and one second after midnight on 25
-// December in the OWNER's timezone: what the owner, a visitor, the public API
+// second before, the exact instant and one second after midnight on 7
+// January (Genna) in the OWNER's timezone: what the owner, a visitor, the public API
 // and the gift form are allowed. Then the server clock is moved back, to show
 // that nothing (cookies, caches, earlier opening) keeps a tree open: the
 // database clock is the only authority. Test clock only; no real dates change.
@@ -11,10 +11,10 @@ import { startTestApp } from '../helpers/app.js';
 import { client, createTree, mint, placeGift } from '../helpers/http.js';
 
 const ZONES = {
-  'Pacific/Kiritimati': '2026-12-24T10:00:00.000Z', // UTC+14
-  'Australia/Sydney': '2026-12-24T13:00:00.000Z', // AEDT, summer time in December
-  'Africa/Addis_Ababa': '2026-12-24T21:00:00.000Z', // UTC+3, no daylight saving
-  'America/New_York': '2026-12-25T05:00:00.000Z', // EST in December
+  'Pacific/Kiritimati': '2027-01-06T10:00:00.000Z', // UTC+14
+  'Australia/Sydney': '2027-01-06T13:00:00.000Z', // AEDT, summer time in January
+  'Africa/Addis_Ababa': '2027-01-06T21:00:00.000Z', // UTC+3, no daylight saving
+  'America/New_York': '2027-01-07T05:00:00.000Z', // EST in January
 };
 const at = (iso, deltaMs) => new Date(Date.parse(iso) + deltaMs).toISOString();
 const canary = (tz) => `BOUNDARY-CANARY-${tz.replace(/\W/g, '-')}`;
@@ -25,7 +25,7 @@ const trees = {};
 
 before(async () => {
   t = await startTestApp();
-  await t.db.setNow('2026-12-17T12:00:00Z');
+  await t.db.setNow('2026-12-30T12:00:00Z');
   for (const tz of Object.keys(ZONES)) {
     const c = client(t.base);
     const tr = await createTree(t, c, { display_name: `Zone ${tz.split('/')[1].slice(0, 20)}`, timezone: tz });
@@ -38,7 +38,7 @@ after(async () => { await t.db.setNow(null); await t.stop(); });
 
 const noCanary = (html) => { for (const tz of Object.keys(ZONES)) assert.ok(!html.includes(canary(tz)), `leaked ${tz}`); };
 
-test('each tree reveals at midnight 25 December in its own timezone, as the API reports it', async () => {
+test('each tree reveals at midnight 7 January (Genna) in its own timezone, as the API reports it', async () => {
   for (const [tz, iso] of Object.entries(ZONES)) {
     const api = (await client(t.base).get(`/api/trees/${trees[tz].slug}`)).json();
     assert.equal(api.revealAt, iso, tz);
@@ -113,7 +113,7 @@ test('one second after: the owner unwraps and reads their own gift, and only the
 });
 
 test('the same UTC instant is before Christmas in one zone and after it in another', async () => {
-  await t.db.setNow('2026-12-24T21:00:00Z'); // midnight in Addis Ababa
+  await t.db.setNow('2027-01-06T21:00:00Z'); // midnight in Addis Ababa
   const expect = { 'Pacific/Kiritimati': true, 'Australia/Sydney': true, 'Africa/Addis_Ababa': true, 'America/New_York': false };
   for (const [tz, revealed] of Object.entries(expect)) {
     assert.equal((await client(t.base).get(`/api/trees/${trees[tz].slug}`)).json().revealed, revealed, tz);
@@ -123,7 +123,7 @@ test('the same UTC instant is before Christmas in one zone and after it in anoth
 
 test('the server clock is the only authority: moved back before the reveal, every tree is sealed again', async () => {
   // e.g. a clock correction on the server. Earlier opening, cookies and caches keep nothing open.
-  await t.db.setNow('2026-12-24T09:59:59Z');
+  await t.db.setNow('2027-01-06T09:59:59Z');
   for (const [tz, tr] of Object.entries(trees)) {
     for (const p of ['/my-tree/open', `/my-tree/open/${tr.giftId}`, '/my-tree/memories']) {
       const r = await tr.c.get(p);

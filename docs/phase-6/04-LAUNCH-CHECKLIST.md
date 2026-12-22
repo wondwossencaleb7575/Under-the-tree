@@ -83,4 +83,4 @@ Evidence lives in `docs/phase-6/evidence/`:
 
 - [x] **CI green in all three browsers.** Run 50225214412 on `b9ad443`, 18 Dec: `test`, Chromium, Firefox and WebKit all pass. The first green run in the project's history.
 - [ ] **Operator name and contact email (D12) set in production.** Decided 18 Dec: Eagle Labs, eaglelabs7575@gmail.com. The pages were checked locally with these values (`admin-dashboard` operator test). Still to do: enter them in Vercel.
-- [ ] **Someone named to watch reports and errors** from launch to 26 December.
+- [ ] **Someone named to watch reports and errors** from launch to 8 January.

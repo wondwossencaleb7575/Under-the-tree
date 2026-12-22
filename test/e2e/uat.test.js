@@ -14,7 +14,7 @@ import { currentCode, makeAdmin } from '../helpers/admin.js';
 
 const BROWSER = process.env.E2E_BROWSER ?? 'chromium';
 const CHROMIUM = BROWSER === 'chromium';
-const REVEAL = '2026-12-24T21:00:00Z'; // midnight 25 December in Addis Ababa
+const REVEAL = '2027-01-06T21:00:00Z'; // midnight 7 January (Genna) in Addis Ababa
 const SIGNED = 'UAT-SIGNED-MESSAGE: thank you for every Sunday lunch this year';
 const ANON = 'UAT-ANON-MESSAGE: someone here is very proud of you';
 const SENDER = 'UAT-Kidus';
@@ -48,7 +48,7 @@ before(async () => {
   t = await startTestApp();
   const pw = await import('playwright');
   browser = await pw[BROWSER].launch();
-  await t.db.setNow('2026-12-18T10:00:00Z');
+  await t.db.setNow('2026-12-31T10:00:00Z');
   s.A = await newContext('A', { viewport: { width: 1280, height: 900 }, ...(CHROMIUM ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
   s.B = await newContext('B', { viewport: { width: 390, height: 844 } });
 });
@@ -247,7 +247,7 @@ test('UAT: owner (browser A) and sender (browser B), from a new tree to its dele
   });
 
   await tt.test('13. Browser A opens the gifts after the reveal', async () => {
-    await t.db.setNow('2026-12-25T06:00:00Z');
+    await t.db.setNow('2027-01-07T06:00:00Z');
     await A().goto(`${t.base}/my-tree`);
     await A().click('a:has-text("Open your gifts")');
     await A().waitForURL(/\/my-tree\/open$/);

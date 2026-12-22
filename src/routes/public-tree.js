@@ -27,7 +27,7 @@ export function publicTreeRoutes({ config, store }) {
       shareText,
       og: {
         title: `${tree.display_name}'s Christmas tree`,
-        description: 'Leave a little gift under it. It stays sealed until Christmas Day.',
+        description: 'Leave a little gift under it. It stays sealed until Genna, 7 January.',
         image: `${config.appOrigin}/img/og-tree.jpg`,
         url: treeUrl(config.appOrigin, tree.slug),
       },

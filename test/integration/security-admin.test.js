@@ -216,7 +216,7 @@ test('tree moderation: report, suspend (public 404, owner notice), restore, dele
 test('gift moderation: messages readable only while a report is open, every view audited, anonymous stays anonymous', async () => {
   await placeGift(t, client(t.base, { ip: '203.0.113.240' }), owner.slug, { message: 'Abusive anonymous text' });
   await placeGift(t, client(t.base), owner.slug, { message: 'A kind signed note', sender_mode: 'signed', sender_name: 'Kind Person' });
-  await t.db.setNow('2026-12-25T12:00:00Z');
+  await t.db.setNow('2027-01-07T12:00:00Z');
   const sess = { treeId: owner.treeId, tokenHash: hashToken(owner.c.jar.get('utt_s')) };
   const opened = await openGiftsForOwner({ config: t.config, store: t.store }, sess);
   const bad = opened.find((g) => g.message === 'Abusive anonymous text');
@@ -225,7 +225,7 @@ test('gift moderation: messages readable only while a report is open, every view
   const other = client(t.base);
   await t.db.setNow(null);
   const o2 = await createTree(t, other);
-  await t.db.setNow('2026-12-25T12:00:00Z');
+  await t.db.setNow('2027-01-07T12:00:00Z');
   assert.equal(await t.store.ownerReportGift(hashToken(other.jar.get('utt_s')), bad.id, 'spam', null), false);
   void o2;
   const reportId = (await t.db.su.query('SELECT id FROM utt.gift_reports WHERE gift_id = $1', [bad.id])).rows[0].id;

@@ -19,8 +19,8 @@ async function expectPgError(promise, code, hint) {
 let slugN = 0;
 const nextSlug = () => `r${String(slugN++).padStart(11, '0')}`.replace(/[ilou]/g, '0');
 
-// Reveal instants (local midnight, 25 Dec 2026) for the zones used below.
-const ADDIS = '2026-12-24T21:00:00Z'; // UTC+3, no DST
+// Reveal instants (local midnight, 7 Jan 2027, Genna) for the zones used below.
+const ADDIS = '2027-01-06T21:00:00Z'; // UTC+3, no DST
 const at = (iso, deltaMs) => new Date(Date.parse(iso) + deltaMs).toISOString();
 
 async function newTree(app, { tz = 'Africa/Addis_Ababa' } = {}) {
@@ -30,7 +30,7 @@ async function newTree(app, { tz = 'Africa/Addis_Ababa' } = {}) {
     [nextSlug(), randomBytes(32), tz],
   );
   const token = randomBytes(32);
-  await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [rows[0].id, token, '2027-02-01T00:00:00Z']);
+  await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [rows[0].id, token, '2027-02-14T00:00:00Z']);
   return { ...rows[0], token };
 }
 
@@ -54,7 +54,7 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
 
   before(async () => {
     db = await createTestDb();
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     app = await appClient(db);
   });
   after(async () => {
@@ -64,7 +64,7 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
 
   // ------------------------------------------------------------ integrity
   test('I1 a gift needs a real tree; a gift report must name its own gift\'s tree (even for the table owner)', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     await expectPgError(newGift(app, randomUUID()), '23503');
     const a = await newTree(app);
     const b = await newTree(app);
@@ -98,7 +98,7 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
   });
 
   test('I3 a new gift cannot arrive already opened, and the opening time is set once, after the reveal only', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const t = await newTree(app);
     const g = await newGift(app, t.id);
     await expectPgError(db.su.query(
@@ -106,18 +106,18 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
        VALUES ($1, $2, $3, true, 'wish', 'round', 'gold', 'curly', now())`, [t.id, randomUUID(), Buffer.alloc(40, 1)]), '55000', 'utt:sealed');
     await expectPgError(db.su.query('UPDATE utt.gifts SET opened_at = now() WHERE id = $1', [g]), '55000', 'utt:sealed');
     await db.setNow(ADDIS);
-    await db.su.query("UPDATE utt.gifts SET opened_at = '2026-12-25T08:00:00Z' WHERE id = $1", [g]);
-    await expectPgError(db.su.query("UPDATE utt.gifts SET opened_at = '2026-12-25T09:00:00Z' WHERE id = $1", [g]), '55000', 'utt:immutable');
+    await db.su.query("UPDATE utt.gifts SET opened_at = '2027-01-07T08:00:00Z' WHERE id = $1", [g]);
+    await expectPgError(db.su.query("UPDATE utt.gifts SET opened_at = '2027-01-07T09:00:00Z' WHERE id = $1", [g]), '55000', 'utt:immutable');
     await expectPgError(db.su.query('UPDATE utt.gifts SET opened_at = NULL WHERE id = $1', [g]), '55000', 'utt:immutable');
     // fingerprints may only be cleared, never replaced
     await expectPgError(db.su.query('UPDATE utt.gifts SET request_hash = $2 WHERE id = $1', [g, randomBytes(32)]), '55000', 'utt:immutable');
     await db.su.query('UPDATE utt.gifts SET request_hash = NULL WHERE id = $1', [g]);
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   // ------------------------------------------------------------ concurrency
   test('C1 (P4-06) a timezone change waits for a gift in flight, then is refused because the gift exists', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const t = await newTree(app);
     const a = await appClient(db);
     try {
@@ -179,24 +179,24 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
   });
 
   // ------------------------------------------------------------ reveal rule
-  test('R1 every allowed zone reveals at its own local midnight on 25 December 2026', async () => {
+  test('R1 every allowed zone reveals at its own local midnight on 7 January 2027', async () => {
     const bad = (await db.su.query(`SELECT z.name FROM utt.allowed_timezones z
-       WHERE (make_timestamptz(2026, 12, 25, 0, 0, 0, z.name) AT TIME ZONE z.name) <> '2026-12-25 00:00:00'::timestamp`)).rows;
+       WHERE (make_timestamptz(2027, 1, 7, 0, 0, 0, z.name) AT TIME ZONE z.name) <> '2027-01-07 00:00:00'::timestamp`)).rows;
     assert.deepEqual(bad, []);
   });
 
   for (const [tz, instant, why] of [
-    ['Africa/Addis_Ababa', '2026-12-24T21:00:00Z', 'UTC+3'],
-    ['Pacific/Kiritimati', '2026-12-24T10:00:00Z', 'first place on Earth (UTC+14)'],
-    ['Pacific/Pago_Pago', '2026-12-25T11:00:00Z', 'among the last (UTC-11)'],
-    ['Australia/Sydney', '2026-12-24T13:00:00Z', 'summer time in December (UTC+11)'],
-    ['America/Santiago', '2026-12-25T03:00:00Z', 'summer time in December (UTC-3)'],
-    ['Asia/Kathmandu', '2026-12-24T18:15:00Z', 'UTC+5:45'],
-    ['America/St_Johns', '2026-12-25T03:30:00Z', 'UTC-3:30'],
-    ['UTC', '2026-12-25T00:00:00Z', 'UTC'],
+    ['Africa/Addis_Ababa', '2027-01-06T21:00:00Z', 'UTC+3'],
+    ['Pacific/Kiritimati', '2027-01-06T10:00:00Z', 'first place on Earth (UTC+14)'],
+    ['Pacific/Pago_Pago', '2027-01-07T11:00:00Z', 'among the last (UTC-11)'],
+    ['Australia/Sydney', '2027-01-06T13:00:00Z', 'summer time in January (UTC+11)'],
+    ['America/Santiago', '2027-01-07T03:00:00Z', 'summer time in January (UTC-3)'],
+    ['Asia/Kathmandu', '2027-01-06T18:15:00Z', 'UTC+5:45'],
+    ['America/St_Johns', '2027-01-07T03:30:00Z', 'UTC-3:30'],
+    ['UTC', '2027-01-07T00:00:00Z', 'UTC'],
   ]) {
     test(`R2 ${tz} (${why}): sealed at -1 s, open at the exact instant and at +1 s`, async () => {
-      await db.setNow('2026-12-17T12:00:00Z');
+      await db.setNow('2026-12-30T12:00:00Z');
       const t = await newTree(app, { tz });
       assert.equal(t.reveal_at.toISOString(), new Date(instant).toISOString());
       const g = await newGift(app, t.id, { anonymous: false });
@@ -208,18 +208,18 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
         assert.equal((await rows('SELECT * FROM utt.owner_gift($1, $2)', [t.token, g])).length, open ? 1 : 0);
         assert.equal((await rows('SELECT id FROM utt.owner_open_gifts($1, 100, 0)', [t.token])).length, open ? 1 : 0);
       }
-      await db.setNow('2026-12-17T12:00:00Z');
+      await db.setNow('2026-12-30T12:00:00Z');
     });
   }
 
   test('R3 gifts close at the reveal instant: -1 s accepted, exact refused', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const t = await newTree(app);
     await db.setNow(at(ADDIS, -1000));
     assert.ok(await newGift(app, t.id));
     await db.setNow(ADDIS);
     await expectPgError(newGift(app, t.id), '55000', 'utt:not_accepting');
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   // ------------------------------------------------------------ opening
@@ -234,11 +234,11 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     assert.equal((await db.su.query('SELECT opened_at FROM utt.gifts WHERE id = $1', [g])).rows[0].opened_at, null);
     await expectPgError(app.query('UPDATE utt.gifts SET opened_at = now() WHERE id = $1', [g]), '42501');
     await expectPgError(app.query('SELECT message_enc FROM utt.gifts WHERE id = $1', [g]), '42501');
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   test('O2 after the reveal a wrapped gift shows only its wrapping; unwrapping reveals it, once and for good', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const t = await newTree(app);
     const signed = await newGift(app, t.id, { anonymous: false });
     const anon = await newGift(app, t.id);
@@ -252,19 +252,19 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     assert.equal(wrapped.shape, 'round');
     assert.ok(!('created_at' in wrapped), 'placement time is never returned');
 
-    await db.setNow('2026-12-25T07:00:00Z');
+    await db.setNow('2027-01-07T07:00:00Z');
     assert.equal((await one('SELECT utt.owner_open_gift($1, $2) AS ok', [t.token, signed])).ok, true);
     const opened = await one('SELECT * FROM utt.owner_gift($1, $2)', [t.token, signed]);
     assert.ok(Buffer.isBuffer(opened.message_enc));
     assert.ok(Buffer.isBuffer(opened.sender_name_enc));
     assert.equal(opened.is_anonymous, false);
     assert.equal(opened.category, 'wish');
-    assert.equal(opened.opened_at.toISOString(), '2026-12-25T07:00:00.000Z');
+    assert.equal(opened.opened_at.toISOString(), '2027-01-07T07:00:00.000Z');
 
     // reopening later: still readable, the first opening time is kept
-    await db.setNow('2026-12-26T10:00:00Z');
+    await db.setNow('2027-01-08T10:00:00Z');
     assert.equal((await one('SELECT utt.owner_open_gift($1, $2) AS ok', [t.token, signed])).ok, true);
-    assert.equal((await one('SELECT opened_at FROM utt.owner_gift($1, $2)', [t.token, signed])).opened_at.toISOString(), '2026-12-25T07:00:00.000Z');
+    assert.equal((await one('SELECT opened_at FROM utt.owner_gift($1, $2)', [t.token, signed])).opened_at.toISOString(), '2027-01-07T07:00:00.000Z');
 
     // anonymous: no sender, ever
     await one('SELECT utt.owner_open_gift($1, $2) AS ok', [t.token, anon]);
@@ -275,11 +275,11 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     const book = await rows('SELECT id, opened_at FROM utt.owner_memory_book($1, 50, 0)', [t.token]);
     assert.deepEqual(book.map((r) => r.id), [signed, anon], 'in the order they were opened');
     assert.deepEqual(await one('SELECT * FROM utt.owner_gift_summary($1)', [t.token]), { revealed: true, total: 2, opened: 2 });
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   test('O3 another owner, a revoked session or a forged token get nothing; a gift id from another tree opens nothing', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const a = await newTree(app);
     const b = await newTree(app);
     const g = await newGift(app, a.id, { anonymous: false });
@@ -292,11 +292,11 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     await app.query('SELECT utt.owner_sign_out($1)', [a.token]);
     assert.equal((await one('SELECT utt.owner_open_gift($1, $2) AS ok', [a.token, g])).ok, false);
     assert.equal(await one('SELECT * FROM utt.owner_gift_summary($1)', [a.token]), undefined);
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   test('O4 a gift removed by moderators disappears from every owner view and cannot be opened', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const t = await newTree(app);
     const keep = await newGift(app, t.id);
     const gone = await newGift(app, t.id);
@@ -308,11 +308,11 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     assert.equal((await one('SELECT utt.owner_open_gift($1, $2) AS ok', [t.token, gone])).ok, false);
     assert.deepEqual(await rows('SELECT id FROM utt.owner_memory_book($1, 50, 0)', [t.token]), []);
     assert.deepEqual(await one('SELECT * FROM utt.owner_gift_summary($1)', [t.token]), { revealed: true, total: 1, opened: 0 });
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   test('O5 (concurrency) ten simultaneous unwraps of one gift: all succeed, one opening time', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const t = await newTree(app);
     const g = await newGift(app, t.id);
     await db.setNow(ADDIS);
@@ -326,11 +326,11 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     const { rows: r } = await db.su.query('SELECT opened_at FROM utt.gifts WHERE id = $1', [g]);
     assert.equal(r.length, 1);
     assert.ok(r[0].opened_at);
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   test('O6 (concurrency) moderation while the owner is opening: never an error, never removed content', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const t = await newTree(app);
     const ids = [];
     for (let i = 0; i < 6; i++) ids.push(await newGift(app, t.id));
@@ -346,11 +346,11 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     }
     const visible = await rows('SELECT id FROM utt.owner_memory_book($1, 50, 0)', [t.token]);
     assert.ok(visible.every((v) => !ids.slice(0, 3).includes(v.id)), 'removed gifts never appear');
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   test('O7 paging is bounded: at most 100 boxes and 50 memories per call; negative offsets are treated as 0', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const t = await newTree(app);
     await db.su.query(`INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon)
       SELECT $1, gen_random_uuid(), $2, true, 'wish', 'round', 'gold', 'curly' FROM generate_series(1, 130)`, [t.id, Buffer.alloc(40, 1)]);
@@ -361,12 +361,12 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     assert.equal(new Set(all.map((r) => r.id)).size, 130, 'pages cover every gift exactly once');
     await db.su.query('UPDATE utt.gifts SET opened_at = $2 WHERE tree_id = $1', [t.id, ADDIS]);
     assert.equal((await rows('SELECT id FROM utt.owner_memory_book($1, 1000, 0)', [t.token])).length, 50);
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   // ------------------------------------------------------------ retention
   test('P1 (P4-02) the purge works in batches and reports when more is left; callers loop until done', async () => {
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     const trees = [];
     for (let i = 0; i < 3; i++) trees.push(await newTree(app));
     for (const t of trees) {
@@ -380,10 +380,10 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
         (SELECT count(*) FROM utt.gifts WHERE tree_id = ANY($1))::int AS gifts,
         (SELECT count(*) FROM utt.trees WHERE id = ANY($1))::int AS trees`, [ids])).rows[0];
 
-    await db.setNow('2026-12-18T11:59:00Z'); // just under a day: nothing yet
+    await db.setNow('2026-12-31T11:59:00Z'); // just under a day: nothing yet
     await app.query('SELECT utt.purge_expired(4)');
     assert.equal((await left()).req, 15);
-    await db.setNow('2026-12-18T12:01:00Z');
+    await db.setNow('2026-12-31T12:01:00Z');
     const first = (await one('SELECT utt.purge_expired(4) AS o')).o;
     assert.equal(first.more, true);
     assert.equal(first.request_fingerprints_cleared, 4);
@@ -392,7 +392,7 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     assert.ok(calls >= 3);
     assert.deepEqual(await left(), { req: 0, net: 15, gifts: 15, trees: 3 });
 
-    await db.setNow('2027-01-16T12:01:00Z'); // 30 days: network codes, including the retired fingerprint
+    await db.setNow('2027-01-29T12:01:00Z'); // 30 days: network codes, including the retired fingerprint
     while ((await one('SELECT utt.purge_expired(4) AS o')).o.more);
     assert.deepEqual(await left(), { req: 0, net: 0, gifts: 15, trees: 3 });
 
@@ -400,7 +400,7 @@ describe('Phase 4 database rules (migration 0003, as utt_app)', () => {
     let o;
     do { o = (await one('SELECT utt.purge_expired(4) AS o')).o; } while (o.more);
     assert.deepEqual(await left(), { req: 0, net: 0, gifts: 0, trees: 0 });
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   // ------------------------------------------------------------ production checks

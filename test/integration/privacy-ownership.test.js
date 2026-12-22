@@ -72,7 +72,7 @@ test('the owner cannot read gifts before Christmas either (no page or API return
 });
 
 test('after the reveal moment, public pages still never show gift content', async () => {
-  await t.db.setNow('2026-12-25T12:00:00Z');
+  await t.db.setNow('2027-01-07T12:00:00Z');
   for (const p of visitorPaths(owner.slug)) assertClean((await client(t.base).get(p)).text, `after reveal ${p}`);
   await t.db.setNow(null);
 });
@@ -146,7 +146,7 @@ test('timezone is locked once gifts exist (server and database enforce it)', asy
   assert.equal(r.status, 303);
   const row = (await t.db.su.query('SELECT owner_timezone, reveal_at FROM utt.trees WHERE id = $1', [owner.treeId])).rows[0];
   assert.equal(row.owner_timezone, 'Africa/Addis_Ababa');
-  assert.equal(row.reveal_at.toISOString(), '2026-12-24T21:00:00.000Z');
+  assert.equal(row.reveal_at.toISOString(), '2027-01-06T21:00:00.000Z');
 });
 
 test('recovery: the key restores ownership on a new device; wrong keys and floods are refused', async () => {

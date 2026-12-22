@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { countdownParts } from './shared.js';
 
-const CHRISTMAS_UTC = new Date('2026-12-25T00:00:00Z');
+// Ethiopian Christmas (Genna): every tree opens at local midnight on 7 January 2027.
+const GENNA_UTC = new Date('2027-01-07T00:00:00Z');
 
 /** @param {{ config: any, store: import('../db/store.js').Store }} deps */
 export function pageRoutes({ store }) {
@@ -13,10 +14,10 @@ export function pageRoutes({ store }) {
     res.render('index', {
       title: null,
       countdown: {
-        revealAtIso: CHRISTMAS_UTC.toISOString(),
+        revealAtIso: GENNA_UTC.toISOString(),
         serverNowIso: now.toISOString(),
-        remaining: countdownParts(CHRISTMAS_UTC.getTime() - now.getTime()),
-        label: 'Christmas Day is coming',
+        remaining: countdownParts(GENNA_UTC.getTime() - now.getTime()),
+        label: 'Ethiopian Christmas (Genna) is coming',
         localChristmas: true,
       },
     });

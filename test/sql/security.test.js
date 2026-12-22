@@ -26,7 +26,7 @@ async function newTree(app, { tz = 'Africa/Addis_Ababa', key = randomBytes(32) }
     [nextSlug(), key, tz],
   );
   const token = randomBytes(32);
-  await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [rows[0].id, token, '2027-02-01T00:00:00Z']);
+  await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [rows[0].id, token, '2027-02-14T00:00:00Z']);
   return { ...rows[0], token, key };
 }
 
@@ -50,7 +50,7 @@ describe('database rules (migration 0002, as utt_app)', () => {
 
   before(async () => {
     db = await createTestDb();
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
     app = await appClient(db);
   });
   after(async () => {
@@ -96,7 +96,7 @@ describe('database rules (migration 0002, as utt_app)', () => {
     const keyA = h('key-a');
     const t = await newTree(app, { key: keyA });
     const other = randomBytes(32);
-    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [t.id, other, '2027-01-10']);
+    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [t.id, other, '2027-01-23']);
     // unconfirmed: works without the current key (a missed save can be fixed)
     const keyB = h('key-b');
     assert.equal((await one('SELECT utt.owner_replace_key($1,$2,NULL) AS r', [t.token, keyB])).r, 'ok');
@@ -108,14 +108,14 @@ describe('database rules (migration 0002, as utt_app)', () => {
     assert.equal((await one('SELECT utt.owner_replace_key($1,$2,$3) AS r', [t.token, keyC, keyA])).r, 'wrong_key', 'an old key is not enough');
     assert.equal((await one('SELECT utt.owner_replace_key($1,$2,$3) AS r', [t.token, keyC, keyB])).r, 'ok');
     assert.equal((await one('SELECT utt.owner_replace_key($1,$2,$3) AS r', [h('stranger'), h('x'), keyC])).r, 'not_owner');
-    assert.equal((await one('SELECT utt.owner_recover($1,$2,$3) AS t', [keyC, randomBytes(32), '2027-01-01'])).t, t.id);
+    assert.equal((await one('SELECT utt.owner_recover($1,$2,$3) AS t', [keyC, randomBytes(32), '2027-01-14'])).t, t.id);
   });
 
   test('sign out everywhere ends every session of the tree, the caller included, and nothing else', async () => {
     const a = await newTree(app);
     const b = await newTree(app);
     const second = randomBytes(32);
-    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [a.id, second, '2027-01-10']);
+    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [a.id, second, '2027-01-23']);
     assert.equal((await one('SELECT utt.owner_sign_out_everywhere($1) AS n', [a.token])).n, 2);
     assert.equal((await sel('SELECT * FROM utt.owner_session($1)', [a.token])).length, 0);
     assert.equal((await sel('SELECT * FROM utt.owner_session($1)', [second])).length, 0);
@@ -127,7 +127,7 @@ describe('database rules (migration 0002, as utt_app)', () => {
     const key = h('events-key');
     const t = await newTree(app, { key });
     const other = await newTree(app);
-    await app.query('SELECT utt.owner_recover($1,$2,$3)', [key, randomBytes(32), '2027-01-01']);
+    await app.query('SELECT utt.owner_recover($1,$2,$3)', [key, randomBytes(32), '2027-01-14']);
     await app.query('SELECT utt.owner_set_gifts_paused($1, true)', [t.token]);
     await app.query('SELECT utt.owner_replace_key($1,$2,NULL)', [t.token, h('events-key-2')]);
     const mine = (await sel('SELECT event FROM utt.owner_events($1, 10)', [t.token])).map((r) => r.event).sort();
@@ -159,7 +159,7 @@ describe('database rules (migration 0002, as utt_app)', () => {
     const other = await newTree(app);
     const g = await newGift(app, t.id);
     assert.equal((await one("SELECT utt.owner_report_gift($1,$2,'threat',NULL) AS r", [t.token, g])).r, false, 'sealed: not before the reveal');
-    await db.setNow('2026-12-25T00:00:00+03:00');
+    await db.setNow('2027-01-07T00:00:00+03:00');
     try {
       assert.equal((await one("SELECT utt.owner_report_gift($1,$2,'threat',NULL) AS r", [other.token, g])).r, false, "not another owner's gift");
       assert.equal((await one("SELECT utt.owner_report_gift($1,$2,'threat',NULL) AS r", [h('nobody'), g])).r, false);
@@ -167,16 +167,16 @@ describe('database rules (migration 0002, as utt_app)', () => {
       assert.equal((await one("SELECT utt.owner_report_gift($1,$2,'threat',NULL) AS r", [t.token, g])).r, true);
       assert.equal((await db.su.query("SELECT count(*)::int AS n FROM utt.gift_reports WHERE gift_id = $1 AND status='open'", [g])).rows[0].n, 1);
     } finally {
-      await db.setNow('2026-12-17T12:00:00Z');
+      await db.setNow('2026-12-30T12:00:00Z');
     }
   });
 
   // ---------------------------------------------------------------- challenges
   test('proof-of-work challenges are single-use and expire', async () => {
     const id = randomBytes(12).toString('base64url');
-    assert.equal((await one('SELECT utt.use_challenge($1, $2) AS r', [id, '2026-12-17T14:00:00Z'])).r, true);
-    assert.equal((await one('SELECT utt.use_challenge($1, $2) AS r', [id, '2026-12-17T14:00:00Z'])).r, false, 'replay');
-    assert.equal((await one('SELECT utt.use_challenge($1, $2) AS r', ['expired-challenge', '2026-12-17T11:00:00Z'])).r, false);
+    assert.equal((await one('SELECT utt.use_challenge($1, $2) AS r', [id, '2026-12-30T14:00:00Z'])).r, true);
+    assert.equal((await one('SELECT utt.use_challenge($1, $2) AS r', [id, '2026-12-30T14:00:00Z'])).r, false, 'replay');
+    assert.equal((await one('SELECT utt.use_challenge($1, $2) AS r', ['expired-challenge', '2026-12-30T11:00:00Z'])).r, false);
     await expectPgError(app.query('SELECT * FROM utt.used_challenges'), '42501');
   });
 
@@ -195,14 +195,14 @@ describe('database rules (migration 0002, as utt_app)', () => {
       await db.su.query("SELECT utt.admin_cli_create($1, 'mod.two', 'scrypt$test$hash', $2)", [disabledId, Buffer.alloc(40, 7)]);
       await db.su.query("SELECT utt.admin_cli_disable('mod.two')");
       tree = await newTree(app);
-      west = await newTree(app, { tz: 'Pacific/Pago_Pago' }); // reveal 25 Dec 11:00 UTC
+      west = await newTree(app, { tz: 'Pacific/Pago_Pago' }); // reveal 7 Jan 11:00 UTC
       giftId = await newGift(app, tree.id, { anonymous: false });
-      await db.setNow('2026-12-25T09:00:00Z');
+      await db.setNow('2027-01-07T09:00:00Z');
       await app.query("SELECT utt.owner_report_gift($1,$2,'harassment','please look')", [tree.token, giftId]);
       reportId = (await db.su.query('SELECT id FROM utt.gift_reports WHERE gift_id = $1', [giftId])).rows[0].id;
       await app.query("SELECT utt.report_tree($1, 'hate', 'bad name', $2)", [tree.slug, randomBytes(32)]);
     });
-    after(() => db.setNow('2026-12-17T12:00:00Z'));
+    after(() => db.setNow('2026-12-30T12:00:00Z'));
 
     test('the app role cannot create admins, read admin tables or call CLI-only functions', async () => {
       await expectPgError(app.query("SELECT utt.admin_cli_create($1, 'evil', 'scrypt$x', $2)", [randomUUID(), Buffer.alloc(40, 1)]), '42501');
@@ -223,9 +223,9 @@ describe('database rules (migration 0002, as utt_app)', () => {
     });
 
     test('a TOTP time step can be used once; disabled admins cannot start sessions', async () => {
-      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [adminId, sessionA, 100, '2026-12-26T00:00:00Z'])).ok, true);
-      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [adminId, randomBytes(32), 100, '2026-12-26T00:00:00Z'])).ok, false, 'replayed code');
-      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [disabledId, randomBytes(32), 500, '2026-12-26T00:00:00Z'])).ok, false);
+      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [adminId, sessionA, 100, '2027-01-08T00:00:00Z'])).ok, true);
+      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [adminId, randomBytes(32), 100, '2027-01-08T00:00:00Z'])).ok, false, 'replayed code');
+      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [disabledId, randomBytes(32), 500, '2027-01-08T00:00:00Z'])).ok, false);
       const s = (await db.su.query('SELECT expires_at, created_at FROM utt.admin_sessions WHERE token_hash = $1', [sessionA])).rows[0];
       assert.ok(s.expires_at.getTime() - s.created_at.getTime() <= 8 * 3600_000, 'capped at 8 hours');
       assert.equal((await one('SELECT username FROM utt.admin_session($1)', [sessionA])).username, 'mod.one');
@@ -298,25 +298,25 @@ describe('database rules (migration 0002, as utt_app)', () => {
 
     test('admin sessions end after 30 idle minutes and after 8 hours at most; sign-out is audited', async () => {
       const s = randomBytes(32);
-      await db.setNow('2026-12-25T10:00:00Z');
-      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [adminId, s, 200, '2026-12-26T00:00:00Z'])).ok, true);
+      await db.setNow('2027-01-07T10:00:00Z');
+      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [adminId, s, 200, '2027-01-08T00:00:00Z'])).ok, true);
       assert.equal((await sel('SELECT * FROM utt.admin_session($1)', [sessionA])).length, 0, 'a new login ends the earlier session');
-      await db.setNow('2026-12-25T10:29:00Z');
+      await db.setNow('2027-01-07T10:29:00Z');
       assert.equal((await sel('SELECT * FROM utt.admin_session($1)', [s])).length, 1, 'activity keeps it alive');
-      await db.setNow('2026-12-25T11:00:00Z');
+      await db.setNow('2027-01-07T11:00:00Z');
       assert.equal((await sel('SELECT * FROM utt.admin_session($1)', [s])).length, 0, '31 idle minutes');
       const s2 = randomBytes(32);
-      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [adminId, s2, 300, '2026-12-26T00:00:00Z'])).ok, true);
+      assert.equal((await one('SELECT utt.admin_start_session($1,$2,$3,$4) AS ok', [adminId, s2, 300, '2027-01-08T00:00:00Z'])).ok, true);
       // active every 25 minutes from 11:00 until 18:55 UTC: never idle, so only the 8-hour cap can end it
       for (let m = 25; m <= 475; m += 25) {
-        const t = new Date(Date.parse('2026-12-25T11:00:00Z') + m * 60_000);
+        const t = new Date(Date.parse('2027-01-07T11:00:00Z') + m * 60_000);
         await db.setNow(t);
         assert.equal((await sel('SELECT * FROM utt.admin_session($1)', [s2])).length, 1, `still active at ${t.toISOString()}`);
       }
-      await db.setNow('2026-12-25T19:01:00Z');
+      await db.setNow('2027-01-07T19:01:00Z');
       assert.equal((await sel('SELECT * FROM utt.admin_session($1)', [s2])).length, 0, 'over 8 hours: ended even with activity');
       const s3 = randomBytes(32);
-      await app.query('SELECT utt.admin_start_session($1,$2,$3,$4)', [adminId, s3, 400, '2026-12-26T09:00:00Z']);
+      await app.query('SELECT utt.admin_start_session($1,$2,$3,$4)', [adminId, s3, 400, '2027-01-08T09:00:00Z']);
       assert.equal((await one('SELECT utt.admin_sign_out($1) AS r', [s3])).r, true);
       assert.equal((await sel('SELECT * FROM utt.admin_session($1)', [s3])).length, 0);
       const last = (await db.su.query('SELECT action FROM utt.admin_audit_log ORDER BY id DESC LIMIT 1')).rows[0].action;
@@ -338,18 +338,18 @@ describe('database rules (migration 0002, as utt_app)', () => {
 
   // ---------------------------------------------------------------- retention
   test('purge: each kind of data goes at its deadline, not before', async () => {
-    await db.setNow('2026-12-18T00:00:00Z');
+    await db.setNow('2026-12-31T00:00:00Z');
     const t = await newTree(app);
     const g = (await db.su.query(
       `INSERT INTO utt.gifts (tree_id, idempotency_key, message_enc, is_anonymous, category, shape, wrapping_color, ribbon,
                               content_hash, abuse_ref, created_at)
-       VALUES ($1, $2, $3, true, 'wish', 'round', 'gold', 'curly', $4, $4, '2026-12-18T00:00:00Z') RETURNING id`,
+       VALUES ($1, $2, $3, true, 'wish', 'round', 'gold', 'curly', $4, $4, '2026-12-31T00:00:00Z') RETURNING id`,
       [t.id, randomUUID(), Buffer.alloc(40, 1), randomBytes(32)])).rows[0].id;
     await app.query("SELECT utt.report_tree($1, 'spam', NULL, $2)", [t.slug, randomBytes(32)]);
     await app.query('SELECT * FROM utt.apply_rate_limits($1,$2,$3)', [['purge:test'], [600], [true]]);
-    await app.query('SELECT utt.use_challenge($1,$2)', ['purge-challenge', '2026-12-18T02:00:00Z']);
+    await app.query('SELECT utt.use_challenge($1,$2)', ['purge-challenge', '2026-12-31T02:00:00Z']);
     const shortLived = randomBytes(32);
-    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [t.id, shortLived, '2026-12-19T00:00:00Z']);
+    await app.query('INSERT INTO utt.owner_sessions (tree_id, token_hash, expires_at) VALUES ($1,$2,$3)', [t.id, shortLived, '2027-01-01T00:00:00Z']);
 
     const state = async () => (await db.su.query(`SELECT
         (SELECT count(*) FROM utt.rate_limits WHERE key = 'purge:test')::int AS rl,
@@ -359,16 +359,16 @@ describe('database rules (migration 0002, as utt_app)', () => {
         (SELECT bool_and(reporter_ref IS NOT NULL) FROM utt.tree_reports WHERE tree_id = $3) AS rep_ref,
         (SELECT count(*) FROM utt.trees WHERE id = $3)::int AS tree`, [shortLived, g, t.id])).rows[0];
 
-    await db.setNow('2026-12-19T12:00:00Z'); // 36 h later
+    await db.setNow('2027-01-01T12:00:00Z'); // 36 h later
     await app.query('SELECT utt.purge_expired()');
     assert.deepEqual(await state(), { rl: 1, ch: 0, sess: 0, gift_ref: true, rep_ref: true, tree: 1 });
-    await db.setNow('2026-12-20T00:10:00Z'); // just over 48 h
+    await db.setNow('2027-01-02T00:10:00Z'); // just over 48 h
     await app.query('SELECT utt.purge_expired()');
     assert.equal((await state()).rl, 0);
-    await db.setNow('2027-01-16T23:59:00Z'); // 29.99 days
+    await db.setNow('2027-01-29T23:59:00Z'); // 29.99 days
     await app.query('SELECT utt.purge_expired()');
     assert.deepEqual(await state(), { rl: 0, ch: 0, sess: 0, gift_ref: true, rep_ref: true, tree: 1 });
-    await db.setNow('2027-01-17T00:01:00Z'); // 30 days
+    await db.setNow('2027-01-30T00:01:00Z'); // 30 days
     await app.query('SELECT utt.purge_expired()');
     assert.deepEqual(await state(), { rl: 0, ch: 0, sess: 0, gift_ref: false, rep_ref: false, tree: 1 });
     await db.setNow('2027-03-30T23:59:00Z');
@@ -381,7 +381,7 @@ describe('database rules (migration 0002, as utt_app)', () => {
     for (const table of ['gifts', 'owner_sessions', 'tree_reports', 'gift_reports', 'tree_events', 'admin_audit_log']) {
       assert.equal((await db.su.query(`SELECT count(*)::int AS n FROM utt.${table}`)).rows[0].n, 0, `${table} is empty`);
     }
-    await db.setNow('2026-12-17T12:00:00Z');
+    await db.setNow('2026-12-30T12:00:00Z');
   });
 
   // ---------------------------------------------------------------- privileges

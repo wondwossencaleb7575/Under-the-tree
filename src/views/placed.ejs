@@ -1,11 +1,11 @@
 <%- include('partials/head', { bodyClass: 'page-simple page-placed' }) %>
 <div class="narrow center placed">
   <% if (box) { %><div class="gift-pedestal placed-gift" data-decor="<%= tree.gift_decor %>"><%- svg.gift({ shape: box.shape, color: box.color, ribbon: box.ribbon, pattern: box.pattern, className: 'gift-preview' }) %></div><% } %>
-  <h1 class="h1" tabindex="-1" data-autofocus>Your gift is under the tree. They'll open it on Christmas Day.</h1>
+  <h1 class="h1" tabindex="-1" data-autofocus>Your gift is under the tree. They'll open it on Genna, 7 January.</h1>
   <p class="lede-sm"><%= tree.display_name %>'s tree now has <strong><%= plural(tree.gift_count, 'sealed gift', 'sealed gifts') %></strong>.</p>
   <ul class="tick-list placed-next">
-    <li>It stays sealed: nobody can read it before Christmas Day, including <%= tree.display_name %>.</li>
-    <li>From midnight on 25 December in their timezone, <%= tree.display_name %> can open it.</li>
+    <li>It stays sealed: nobody can read it before Genna, including <%= tree.display_name %>.</li>
+    <li>From midnight on 7 January in their timezone, <%= tree.display_name %> can open it.</li>
     <li>Gifts can't be edited or taken back, so there's nothing more to do. Merry Christmas!</li>
   </ul>
   <div class="cta-row center">

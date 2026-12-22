@@ -80,8 +80,8 @@ export const wantsJson = (req) => (req.headers.accept ?? '').startsWith('applica
 
 /** @param {{ paused?: boolean, pausedByModerators?: boolean, revealed?: boolean }} [timing] */
 export const giftsClosed = (timing) => {
-  if (timing?.revealed) return new AppError(409, 'not_accepting', 'This tree is no longer accepting gifts. Christmas morning has arrived!');
+  if (timing?.revealed) return new AppError(409, 'not_accepting', 'This tree is no longer accepting gifts. Genna has arrived!');
   if (timing?.pausedByModerators) return new AppError(409, 'paused', "This tree isn't accepting new gifts right now.");
   if (timing?.paused) return new AppError(409, 'paused', "This tree isn't accepting new gifts right now. Its owner has paused them.");
-  return new AppError(409, 'not_accepting', 'This tree is no longer accepting gifts. Christmas morning has arrived!');
+  return new AppError(409, 'not_accepting', 'This tree is no longer accepting gifts. Genna has arrived!');
 };

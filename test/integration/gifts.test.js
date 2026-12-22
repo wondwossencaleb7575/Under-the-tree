@@ -250,9 +250,9 @@ test('a suspended tree looks like a missing one', async () => {
 
 test('at the reveal moment gifts close (server clock, owner timezone)', async () => {
   const { slug: s5 } = await createTree(t, client(t.base), { timezone: 'Pacific/Kiritimati' });
-  await t.db.setNow('2026-12-24T09:59:59Z');
+  await t.db.setNow('2027-01-06T09:59:59Z');
   assert.equal((await placeGift(t, client(t.base), s5, { message: 'just in time' })).status, 303);
-  await t.db.setNow('2026-12-24T10:00:00Z');
+  await t.db.setNow('2027-01-06T10:00:00Z');
   const late = await placeGift(t, client(t.base), s5, { message: 'too late' });
   assert.equal(late.status, 409);
   const page = await client(t.base).get(`/send/${s5}`);
